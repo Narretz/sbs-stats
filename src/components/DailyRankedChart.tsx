@@ -11,6 +11,7 @@ import { chartColors } from "@/chartColors";
 import { MonthlyChartCard } from "@/components/MonthlyChartCard";
 import { breakdownToRows, type SheetSource, type TooltipDescriptor, type TooltipTableRow } from "@/components/TooltipTable";
 import { rankedAxisProps } from "@/utils/barOrder";
+import { InProgressKey } from "@/components/InProgressKey";
 
 // A daily series ranked by value (utils/barOrder): what DailyLineChart and
 // DailyMultiLineChart draw on a ranking page. Bars, not a line — neighbouring
@@ -64,9 +65,10 @@ export function DailyRankedChart({
     const second = new Map((data2 ?? []).map((d) => [d.date, d.value]));
     return data.map((d) => ({ ...d, value2: second.get(d.date) ?? null }));
   }, [data, data2]);
-  // Today is still being reported.
+  // Today is still being reported: ranked at its figure so far, outlined.
   const ranked = useRankedBars(rows, (d) => d.is_today);
   const bars = useMemo(() => ranked?.bars ?? [], [ranked]);
+  const isLive = (d: RankedRow) => !!ranked?.live.has(d.date);
 
   const win = scope === "window";
   const stats = useMemo(() => maxMedian(bars.map((d) => d.value)), [bars]);
@@ -101,7 +103,7 @@ export function DailyRankedChart({
       : [{ label: label ?? "Actual", color: primaryColor, value: d.value }];
     rows.push(...breakdownToRows(breakdownByDate?.get(d.date) ?? [], t.textMuted, { totalForShare: d.value ?? undefined }));
     return {
-      header: <>#{bars.indexOf(d) + 1} · {d.date}</>,
+      header: <>#{bars.indexOf(d) + 1} · {d.date}{isLive(d) && " · so far"}</>,
       rows, footer, subsetLabel, minWidth: 200, sources: sourcesByDate?.get(d.date),
     };
   };
@@ -118,7 +120,7 @@ export function DailyRankedChart({
         <span style={{ color: c.destroyed, opacity: 0.7 }}>~ MED {s2.median.toLocaleString()}</span>
         <span style={{ color: c.destroyed, opacity: 0.7 }}>Σ TOTAL {s2.total.toLocaleString()}</span>
       </>}
-      {ranked && ranked.excluded > 0 && <span style={{ color: t.textMuted }}>excl. today</span>}
+      {ranked && ranked.live.size > 0 && <InProgressKey period="today" color={c.noteText} textColor={t.textMuted} />}
     </div>
   );
 
@@ -130,10 +132,10 @@ export function DailyRankedChart({
       <ReferenceLine y={s1.median} stroke={c.medReference} strokeDasharray="4 4" strokeOpacity={0.5}
         label={{ value: "MED", position: "insideTopRight", fontSize: 9, fill: c.medReference, fontFamily: FONTS.mono }} />
       <Bar dataKey="value" name={label ?? "Actual"} maxBarSize={MAX_BAR_SIZE}
-        shape={styledBar<RankedRow>((d) => ({ fill: primaryColor, ...noteOutline(d.note, c.noteText) }))} />
+        shape={styledBar<RankedRow>((d) => ({ fill: primaryColor, ...noteOutline(d.note || isLive(d), c.noteText) }))} />
       {data2 && (
         <Bar dataKey="value2" name={label2} maxBarSize={MAX_BAR_SIZE}
-          shape={styledBar<RankedRow>(() => ({ fill: c.destroyed }))} />
+          shape={styledBar<RankedRow>((d) => ({ fill: c.destroyed, ...noteOutline(isLive(d), c.noteText) }))} />
       )}
     </MonthlyChartCard>
   );

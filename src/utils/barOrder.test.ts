@@ -35,19 +35,38 @@ describe("rankBars", () => {
 
   it("ranks the largest first, ties by date", () => {
     expect(rankBars(rows, max(10), liveMonth).bars.map((r) => r.date))
-      .toEqual(["2026-07", "2026-10", "2026-06", "2026-09"]);
+      .toEqual(["2026-07", "2026-10", "2026-06", "2026-09", "2026-11"]);
   });
 
   it("ranks the smallest first", () => {
-    expect(rankBars(rows, min(2), liveMonth).bars.map((r) => r.date)).toEqual(["2026-09", "2026-06"]);
+    expect(rankBars(rows, min(2), () => false).bars.map((r) => r.date)).toEqual(["2026-11", "2026-09"]);
   });
 
-  it("leaves out gaps and the period in progress, and counts what it left out", () => {
+  it("leaves out gaps", () => {
+    expect(rankBars(rows, min(10), liveMonth).bars.map((b) => b.date)).not.toContain("2026-08");
+  });
+
+  it("ranks the period in progress at its figure so far, and names it", () => {
     const r = rankBars(rows, min(10), liveMonth);
-    expect(r.bars.map((b) => b.date)).not.toContain("2026-08");
-    expect(r.bars.map((b) => b.date)).not.toContain("2026-11");
-    // The gap has no figure to leave out; the month in progress has one.
-    expect(r.excluded).toBe(1);
+    expect(r.bars.map((b) => b.date)).toEqual(["2026-11", "2026-09", "2026-06", "2026-07", "2026-10"]);
+    expect([...r.live]).toEqual(["2026-11"]);
+    expect([...rankBars(rows, max(10), liveMonth).live]).toEqual(["2026-11"]);
+  });
+
+  it("adds the period in progress without pushing a completed one out", () => {
+    // The two lowest completed months stay; the live one ranks ahead of them.
+    expect(rankBars(rows, min(2), liveMonth).bars.map((b) => b.date)).toEqual(["2026-11", "2026-09", "2026-06"]);
+  });
+
+  it("leaves the period in progress out where it doesn't rank yet", () => {
+    const r = rankBars(rows, max(2), liveMonth);
+    expect(r.bars.map((b) => b.date)).toEqual(["2026-07", "2026-10"]);
+    expect(r.live.size).toBe(0);
+    // Past the last completed bar it is out even on a tie, the earlier first.
+    const tie = [{ date: "2026-10", value: 5 }, { date: "2026-11", value: 5 }];
+    expect(rankBars(tie, max(1), liveMonth).bars.map((b) => b.date)).toEqual(["2026-10"]);
+    // A list not yet full has room for it.
+    expect(rankBars(tie, max(2), liveMonth).bars.map((b) => b.date)).toEqual(["2026-10", "2026-11"]);
   });
 
   it("keeps a past month short of days in both orders", () => {

@@ -20,6 +20,7 @@ import { getKyivDateString } from "@/hooks/sqlLoader";
 import { partialMonth, periodChange, previousOf } from "@/utils/periodChange";
 import { useRankedBars } from "@/hooks/useRanking";
 import { livePeriod, rankedAxisProps } from "@/utils/barOrder";
+import { InProgressKey } from "@/components/InProgressKey";
 
 export interface MonthlyTargetPairDataPoint {
   date: string;
@@ -194,8 +195,11 @@ export function MonthlyTargetPairChart({
   const lastIdx = data.length - 1;
   // The month in progress: the last bar, or — for a source that lags into a
   // new month (monthProjection reportingMonth) — the one with the projection.
-  // A ranking leaves it out, so its last bar is just the last-ranked one.
-  const inProgress = (d: MonthlyTargetPairDataPoint, i: number) => (!ranked && i === lastIdx) || d.hit_projected != null;
+  // Ranked, it is wherever its figure so far puts it (or nowhere), and
+  // outlined; the last bar is just the last-ranked one.
+  const inProgress = (d: MonthlyTargetPairDataPoint, i: number) =>
+    (ranked ? ranked.live.has(d.date) : i === lastIdx) || d.hit_projected != null;
+  const liveOutline = (d: MonthlyTargetPairDataPoint) => noteOutline(ranked?.live.has(d.date), c.noteText);
 
   const win = scope === "window";
   const primaryWin = useMemo(() => maxMedian(data.map((d) => d.hit_value)), [data]);
@@ -261,7 +265,7 @@ export function MonthlyTargetPairChart({
             ⌀ {subsetLabel!.toUpperCase()} {avgRate.toFixed(1)}%
           </span>
         )}
-        {ranked && ranked.excluded > 0 && <span style={{ color: t.textMuted }}>excl. month in progress</span>}
+        {ranked && ranked.live.size > 0 && <InProgressKey period="month" color={c.noteText} textColor={t.textMuted} />}
       </div>
       <LazyChartArea height={220}>
         <BarChart responsive style={{ width: "100%", height: 220 }}
@@ -286,13 +290,13 @@ export function MonthlyTargetPairChart({
   
           <Bar dataKey="hit_value" stackId="hit" name={primaryLabel}
             shape={styledBar<MonthlyTargetPairDataPoint>((d, i) => ({
-              fill: inProgress(d, i) ? c.barCurrent : c.damaged, ...noteOutline(d.note, c.noteText),
+              fill: inProgress(d, i) ? c.barCurrent : c.damaged, ...noteOutline(d.note || ranked?.live.has(d.date), c.noteText),
             }))} />
           <Bar dataKey="hit_gap" stackId="hit" name={`${primaryLabel} Projected`}
             shape={styledBar<MonthlyTargetPairDataPoint>((d, i) => ({ fill: inProgress(d, i) ? hitProjectedFill : "transparent" }))} />
 
           <Bar dataKey="destroyed_value" stackId="destroyed" name={secondaryLabel}
-            shape={styledBar<MonthlyTargetPairDataPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed }))} />
+            shape={styledBar<MonthlyTargetPairDataPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed, ...liveOutline(d) }))} />
           <Bar dataKey="destroyed_gap" stackId="destroyed" name={`${secondaryLabel} Projected`}
             shape={styledBar<MonthlyTargetPairDataPoint>((d, i) => ({ fill: inProgress(d, i) ? destroyedProjectedFill : "transparent" }))} />
           {/* Painted last so it reads as a crosshair over the series,

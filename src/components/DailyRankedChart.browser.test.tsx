@@ -14,7 +14,8 @@ import type { DailyDataPoint } from "@/types";
 
 // A daily chart on a ranking page: DailyLineChart hands its series to the
 // ranked bar chart, which draws the days highest (or lowest) first — today,
-// still being reported, left out — and names each bar's rank in its tooltip.
+// still being reported, ranked at its figure so far and outlined — and names
+// each bar's rank in its tooltip.
 
 function Shell({ ranking, children }: { ranking: Ranking | null; children: ReactNode }) {
   const route = useAppRoute();
@@ -33,7 +34,7 @@ function Shell({ ranking, children }: { ranking: Ranking | null; children: React
 const day = (date: string, value: number | null, is_today = false): DailyDataPoint => ({ date, value, is_today });
 const DATA = [
   day("2026-10-01", 30), day("2026-10-02", 90), day("2026-10-03", null),
-  day("2026-10-04", 10), day("2026-10-05", 60), day("2026-10-06", 500, true),
+  day("2026-10-04", 10), day("2026-10-05", 60), day("2026-10-06", 5, true),
 ];
 
 async function draw(ranking: Ranking | null) {
@@ -49,25 +50,33 @@ async function draw(ranking: Ranking | null) {
 
 // The x-axis labels, in drawn order. recharts renders every axis's labels in
 // one layer, outside the axis group, so they're told apart by their shape.
+const outlined = (doc: Document) =>
+  doc.querySelectorAll(".chart-card path.recharts-rectangle[stroke-dasharray]").length;
+
 const ticks = (doc: Document) =>
   [...doc.querySelectorAll(".chart-card .recharts-cartesian-axis-tick-value")]
     .map((e) => e.textContent ?? "").filter((t) => /^\d{4}[-/]\d{2}/.test(t));
 
 describe("DailyLineChart on a ranking page", () => {
   it("draws the days as bars, highest first, without today or a gap", async () => {
-    const doc = await draw({ order: "max", limit: 10 });
+    const doc = await draw({ order: "max", limit: 4 });
     await expect.poll(() => ticks(doc)).toEqual(["2026-10-02", "2026-10-05", "2026-10-01", "2026-10-04"]);
     expect(doc.querySelector(".chart-card .recharts-line")).toBeNull();
-    expect(doc.querySelector(".chart-card")!.textContent).toContain("excl. today");
+    // Today's 5 so far doesn't rank among the four highest yet.
+    await expect.poll(() => doc.querySelectorAll(".chart-card path.recharts-rectangle").length).toBe(4);
+    expect(outlined(doc)).toBe(0);
+    expect(doc.querySelector(".chart-card")!.textContent).not.toContain("in progress");
   });
 
-  it("keeps the lowest `limit` days", async () => {
+  it("keeps the lowest `limit` days, and today where it ranks so far, outlined", async () => {
     const doc = await draw({ order: "min", limit: 2 });
-    await expect.poll(() => ticks(doc)).toEqual(["2026-10-04", "2026-10-01"]);
+    await expect.poll(() => ticks(doc)).toEqual(["2026-10-06", "2026-10-04", "2026-10-01"]);
+    await expect.poll(() => outlined(doc)).toBe(1);
+    expect(doc.querySelector(".chart-card")!.textContent).toContain("today in progress");
   });
 
   it("names a bar's rank in its tooltip", async () => {
-    const doc = await draw({ order: "max", limit: 10 });
+    const doc = await draw({ order: "max", limit: 4 });
     const svg = doc.querySelector<SVGElement>(".chart-card svg.recharts-surface")!;
     const box = svg.getBoundingClientRect();
     // The second of four bands.

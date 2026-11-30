@@ -15,6 +15,7 @@ import { getKyivDateString } from "@/hooks/sqlLoader";
 import { partialMonth, periodChange, previousOf } from "@/utils/periodChange";
 import { useRankedBars } from "@/hooks/useRanking";
 import { livePeriod, rankedAxisProps } from "@/utils/barOrder";
+import { InProgressKey } from "@/components/InProgressKey";
 
 const monthKey = (date: string) => date.slice(0, 7);
 
@@ -93,9 +94,11 @@ export function MonthlyBarChart({
   const lastIdx = data.length - 1;
   // The month in progress: the last bar, or — for a source that lags into a
   // new month (monthProjection reportingMonth) — the one with the projection.
-  // A ranking leaves the month in progress out, so its last bar is just the
-  // lowest- (or highest-) ranked one.
-  const inProgress = (d: MonthlyDataPoint, i: number) => (!ranked && i === lastIdx) || d.projected != null;
+  // Ranked, it is wherever its figure so far puts it (or nowhere), and
+  // outlined; the last bar is just the lowest- (or highest-) ranked one.
+  const inProgress = (d: MonthlyDataPoint, i: number) =>
+    (ranked ? ranked.live.has(d.date) : i === lastIdx) || d.projected != null;
+  const outlined = (d: MonthlyDataPoint) => d.note || !!ranked?.live.has(d.date);
 
   // Projected segment (current month's forecast) uses the alpha-suffixed
   // current-bar color — see chartColors.ts.
@@ -171,8 +174,8 @@ export function MonthlyBarChart({
       <span style={{ color: c.maxReference }}>▲ MAX {max.toLocaleString()}</span>
       <span style={{ color: c.medReference }}>~ MED {median.toLocaleString()}</span>
       <span style={{ color: t.textMuted }}>Σ TOTAL {total.toLocaleString()}</span>
-      {ranked && ranked.excluded > 0 && (
-        <span style={{ color: t.textMuted }}>excl. {data[0]?.date.length === 10 ? "week" : "month"} in progress</span>
+      {ranked && ranked.live.size > 0 && (
+        <InProgressKey period={data[0]?.date.length === 10 ? "week" : "month"} color={c.noteText} textColor={t.textMuted} />
       )}
     </div>
   );
@@ -187,7 +190,7 @@ export function MonthlyBarChart({
         label={{ value: "MED", position: "insideTopRight", fontSize: 9, fill: c.medReference, fontFamily: FONTS.mono }} />
       <Bar dataKey="value" stackId="a" name="Actual" maxBarSize={MAX_BAR_SIZE}
         shape={styledBar<MonthlyDataPoint>((d, i) => ({
-          fill: inProgress(d, i) ? currentFill : barFill, ...noteOutline(d.note, c.noteText),
+          fill: inProgress(d, i) ? currentFill : barFill, ...noteOutline(outlined(d), c.noteText),
         }))} />
       <Bar dataKey="gap" stackId="a" name="Projected" maxBarSize={MAX_BAR_SIZE}
         shape={styledBar<MonthlyDataPoint>((d, i) => ({ fill: inProgress(d, i) ? projectedFill : "transparent" }))} />

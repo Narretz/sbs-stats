@@ -28,17 +28,21 @@ test("daily: ranked by max, the whole history's highest day leads a 7-day window
   await page.goto("/?site=sbs&page=daily&days=7&order=max");
   const ticks = await firstChartTicks(page);
   expect(ticks[0]).toBe("2020-01-01");
-  // As many bars as the window has days; today, still being reported, isn't one.
+  // As many bars as the window has days. Today, still being reported, would be
+  // an extra one, outlined — but its figure so far doesn't rank yet.
   expect(ticks).toHaveLength(7);
   expect(ticks).not.toContain(FIXED_TODAY);
 });
 
-test("monthly: ranked by min, past months lowest first and the month in progress left out", async ({ page }) => {
+test("monthly: ranked by min, the month in progress ranked at its figure so far and outlined", async ({ page }) => {
   // The fixture's grouping months: 5002 two months back, 5001 last month,
-  // 5000 this month — the lowest, but in progress.
+  // 5000 this month — the lowest so far, and in progress.
   await page.goto("/?site=sbs&page=monthly&order=min");
   const ticks = await firstChartTicks(page);
-  expect(ticks).toEqual([monthISO(-1), monthISO(-2)].map((m) => m.replace("-", "/")));
+  expect(ticks).toEqual([monthISO(0), monthISO(-1), monthISO(-2)].map((m) => m.replace("-", "/")));
+  const card = page.locator(".chart-card").first();
+  await expect(card.locator("path.recharts-rectangle[stroke-dasharray]")).toHaveCount(1);
+  await expect(card.getByText("month in progress")).toBeVisible();
 });
 
 test("the order control, behind Show more, writes order= and switches the charts", async ({ page }) => {
