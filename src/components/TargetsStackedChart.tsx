@@ -1,5 +1,5 @@
 import { Bar } from "recharts";
-import { noteOutline, styledBar } from "@/components/barShape";
+import { styledBar } from "@/components/barShape";
 import { InProgressKey } from "@/components/InProgressKey";
 import { useTheme } from "@/hooks/useTheme";
 import { FONTS } from "@/theme";
@@ -40,10 +40,9 @@ export function TargetsStackedChart({ title, data: history, wfull, sourcesByDate
   const ranked = useRankedBars(history, (d) => livePeriod(getKyivDateString())(d.date), (d) => d.total);
   const data = ranked?.bars ?? history;
   // The month in progress: the last bar, or ranked, wherever its total so far
-  // puts it (or nowhere), outlined.
+  // puts it (or nowhere).
   const lastIdx = data.length - 1;
   const inProgress = (d: TargetsStackPoint, i: number) => (ranked ? ranked.live.has(d.date) : i === lastIdx);
-  const liveOutline = (d: TargetsStackPoint) => noteOutline(ranked?.live.has(d.date), c.noteText);
 
   const describe = (d: TargetsStackPoint): TooltipDescriptor => {
     const totalN = d.total ?? 0;
@@ -81,14 +80,14 @@ export function TargetsStackedChart({ title, data: history, wfull, sourcesByDate
       ]}
       subheader={ranked && ranked.live.size > 0 ? (
         <div style={{ fontFamily: FONTS.mono, fontSize: 11, marginBottom: 10 }}>
-          <InProgressKey period="month" color={c.noteText} textColor={t.textMuted} />
+          <InProgressKey period="month" color={c.barCurrent} textColor={t.textMuted} />
         </div>
       ) : undefined}
     >
       <Bar dataKey="destroyed" stackId="a" name="Destroyed" maxBarSize={MAX_BAR_SIZE}
-        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed, ...liveOutline(d) }))} />
+        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed }))} />
       <Bar dataKey="damaged" stackId="a" name="Damaged" maxBarSize={MAX_BAR_SIZE}
-        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.barCurrent : c.damaged, ...liveOutline(d) }))} />
+        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.barCurrent : c.damaged }))} />
     </MonthlyChartCard>
   );
 }

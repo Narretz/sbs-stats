@@ -19,8 +19,6 @@ import type { Stat } from "@/types";
 import { formatMonth } from "@/utils/dateFormat";
 import { useRanking, useRankedBars } from "@/hooks/useRanking";
 import { livePeriod, rankedAxisProps } from "@/utils/barOrder";
-import { noteOutline, styledBar } from "@/components/barShape";
-import { InProgressKey } from "@/components/InProgressKey";
 
 // The CIT pages' one chart shape: a stack of series over days or months, with
 // the median of the stack's total as the reference line. Its two uses —
@@ -106,10 +104,7 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
   );
   const bars = ranked?.bars ?? data;
   // Ranked, the month in progress is wherever its total so far puts it (or
-  // nowhere), outlined.
-  const liveShape = ranked && ranked.live.size > 0
-    ? styledBar<Row>((d) => noteOutline(ranked.live.has(d.date), c.noteText))
-    : undefined;
+  // nowhere), its projection stacked on top as in date order.
   // A day bar with the weekend logic: spanned across its days in date order,
   // one report a bar when ranked.
   const spanned = daily && !ranked;
@@ -170,11 +165,6 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
           <span style={{ color: c.stackProjected }}>■</span> Projected (month in progress)
         </span>
       )}
-      {ranked && ranked.live.size > 0 && (
-        <span style={{ marginLeft: header === "stats" ? 8 : 0 }}>
-          <InProgressKey period="month" color={c.noteText} textColor={t.textMuted} />
-        </span>
-      )}
     </div>
   );
 
@@ -201,10 +191,10 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
     >
       {series.map((s) => (
         <Bar key={s.key} dataKey={s.key} stackId="a" name={s.label} maxBarSize={MAX_BAR_SIZE}
-             fill={s.color} shape={spanned ? spanBarShape(s.color) : liveShape} />
+             fill={s.color} shape={spanned ? spanBarShape(s.color) : undefined} />
       ))}
       {hasProjection && (
-        <Bar dataKey="projectedGap" stackId="a" name="Projected" maxBarSize={MAX_BAR_SIZE} fill={c.stackProjected} shape={liveShape} />
+        <Bar dataKey="projectedGap" stackId="a" name="Projected" maxBarSize={MAX_BAR_SIZE} fill={c.stackProjected} />
       )}
       {/* After the bars, so the line reads over the stack rather than behind it. */}
       <ReferenceLine y={stat("all").median} stroke={c.medReference} strokeDasharray="4 4" strokeOpacity={0.5}

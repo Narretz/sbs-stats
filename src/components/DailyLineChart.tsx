@@ -303,6 +303,8 @@ export function DailyLineChart(props: Props) {
       subsetLabel={props.pairMode === "sum" ? undefined : props.subsetLabel}
       breakdownByDate={props.breakdownByDate} sourcesByDate={props.sourcesByDate} detailByDate={props.detailByDate}
       secondary={props.secondary}
+      // A diff's bars are the band, not the figure the estimate is for.
+      eod={props.primaryIsDiff ? null : props.eod} eod2={props.eod2}
     />
   );
 }
