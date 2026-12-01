@@ -140,6 +140,13 @@ WAR_DAY_ZERO = date_cls(2022, 2, 23)
 # well over a year of days. Below this means a broken/partial fetch — refuse it.
 MIN_ROWS_FLOOR = 365
 
+# Loss days the mod.gov.ua supplement stored ahead of Petro and Petro has not
+# published yet. Petro normally trails by a day or two, so a stored tail past
+# his latest day this short is the supplement's, not a truncated fetch, and a
+# run where mod.gov.ua is unreachable must not trip the shrinking-dataset guard
+# over it. A longer tail still aborts.
+MAX_SUPPLEMENT_TAIL = 3
+
 # Catastrophic cumulative regression — a one-day cum that drops below this
 # fraction of the prior day's cum is almost certainly an upstream typo, not a
 # real GS correction. Real corrections shift by ≪1% of the running total;
@@ -446,6 +453,7 @@ def build(
     writing if the payload looks broken, so the caller can skip the R2 upload.
     """
     fetched = parse_rows(equip, personnel, dropped)
+    latest_petro = max(fetched, default="")
     if supplement:
         for loss_day, rec in supplement.items():
             if loss_day in fetched:
@@ -490,6 +498,13 @@ def build(
         # not a sign of a broken fetch; it keeps its stored rows.
         excused = {d for d in set(stored) - set(fetched)
                    if shift_iso(d, -REPORT_TO_LOSS_DAY) in dropped}
+        # Nor is a loss day past Petro's latest that an earlier run took from
+        # the mod.gov.ua supplement, when this run's supplement came back
+        # without it (mod.gov.ua answering 403): Petro hasn't published it
+        # yet, and it keeps its stored rows like any other.
+        tail = {d for d in set(stored) - set(fetched) if d > latest_petro}
+        if len(tail) <= MAX_SUPPLEMENT_TAIL:
+            excused |= tail
         if len(fetched) + len(excused) < len(stored):
             raise RuntimeError(
                 f"parsed {len(fetched)} days but DB already has {len(stored)} dates — "

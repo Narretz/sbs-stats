@@ -248,6 +248,33 @@ class TestBuildWithDroppedRecord:
         assert self._latest(db, "2026-11-22") == 2471
 
 
+    def test_supplemented_tail_survives_an_unreachable_mod_gov_ua(
+        self, tmp_path: Path, monkeypatch,
+    ):
+        # 2026-12-01: run 1 stored loss day 2026-11-22 from mod.gov.ua, ahead
+        # of Petro. Run 2: Petro hasn't moved and mod.gov.ua answers 403, so
+        # the supplement is empty. The fetch is one day short of the DB, but
+        # only by the supplement's own day — not a shrinking dataset.
+        db = tmp_path / "ru-losses.db"
+        ig.build(db, *_files(*self._series()), supplement={
+            "2026-11-21": {"reported_at": "2026-11-22", "personnel": 2310},
+        })
+        monkeypatch.setattr(ig, "datetime", _LaterDatetime)
+        inserted, distinct, _ = ig.build(db, *_files(*self._series()),
+                                         supplement={})
+        assert inserted == 0
+        assert distinct == 401
+        assert self._latest(db, "2026-11-21") == 2310
+
+    def test_truncated_petro_fetch_still_aborts(self, tmp_path: Path):
+        import pytest
+        db = tmp_path / "ru-losses.db"
+        ig.build(db, *_files(*self._series()))
+        short = self._series()[:-(ig.MAX_SUPPLEMENT_TAIL + 1)]
+        with pytest.raises(RuntimeError, match="shrinking"):
+            ig.build(db, *_files(*short), supplement={})
+
+
 class _LaterDatetime(ig.datetime):
     """A second run's clock, so its scraped_at can't collide with the first."""
     @classmethod
