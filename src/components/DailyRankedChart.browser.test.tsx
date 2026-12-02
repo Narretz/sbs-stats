@@ -67,7 +67,6 @@ describe("DailyLineChart on a ranking page", () => {
     // Today's 5 so far doesn't rank among the four highest yet.
     await expect.poll(() => fills(doc)).toHaveLength(4);
     expect(new Set(fills(doc)).size).toBe(1);
-    expect(doc.querySelector(".chart-card")!.textContent).not.toContain("in progress");
   });
 
   it("keeps the lowest `limit` days, and today where it ranks so far, in a darker shade", async () => {
@@ -77,7 +76,6 @@ describe("DailyLineChart on a ranking page", () => {
     const [today, ...past] = fills(doc);
     expect(new Set(past).size).toBe(1);
     expect(today).not.toBe(past[0]);
-    expect(doc.querySelector(".chart-card")!.textContent).toContain("today in progress");
   });
 
   it("stacks today's end-of-day estimate on its bar", async () => {

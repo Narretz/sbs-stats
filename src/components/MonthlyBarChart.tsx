@@ -15,7 +15,6 @@ import { getKyivDateString } from "@/hooks/sqlLoader";
 import { partialMonth, periodChange, previousOf } from "@/utils/periodChange";
 import { useRankedBars } from "@/hooks/useRanking";
 import { livePeriod, rankedAxisProps } from "@/utils/barOrder";
-import { InProgressKey } from "@/components/InProgressKey";
 
 const monthKey = (date: string) => date.slice(0, 7);
 
@@ -173,9 +172,6 @@ export function MonthlyBarChart({
       <span style={{ color: c.maxReference }}>▲ MAX {max.toLocaleString()}</span>
       <span style={{ color: c.medReference }}>~ MED {median.toLocaleString()}</span>
       <span style={{ color: t.textMuted }}>Σ TOTAL {total.toLocaleString()}</span>
-      {ranked && ranked.live.size > 0 && (
-        <InProgressKey period={data[0]?.date.length === 10 ? "week" : "month"} color={currentFill} textColor={t.textMuted} />
-      )}
     </div>
   );
 

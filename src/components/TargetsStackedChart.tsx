@@ -1,8 +1,6 @@
 import { Bar } from "recharts";
 import { styledBar } from "@/components/barShape";
-import { InProgressKey } from "@/components/InProgressKey";
 import { useTheme } from "@/hooks/useTheme";
-import { FONTS } from "@/theme";
 import { chartColors } from "@/chartColors";
 import { MonthlyChartCard } from "@/components/MonthlyChartCard";
 import { getKyivDateString } from "@/hooks/sqlLoader";
@@ -78,11 +76,6 @@ export function TargetsStackedChart({ title, data: history, wfull, sourcesByDate
         { label: "Destroyed", color: c.destroyed },
         { label: "Damaged", color: c.damaged },
       ]}
-      subheader={ranked && ranked.live.size > 0 ? (
-        <div style={{ fontFamily: FONTS.mono, fontSize: 11, marginBottom: 10 }}>
-          <InProgressKey period="month" color={c.barCurrent} textColor={t.textMuted} />
-        </div>
-      ) : undefined}
     >
       <Bar dataKey="destroyed" stackId="a" name="Destroyed" maxBarSize={MAX_BAR_SIZE}
         shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed }))} />

@@ -40,7 +40,6 @@ test("monthly: ranked by min, the month in progress ranked at its figure so far"
   await page.goto("/?site=sbs&page=monthly&order=min");
   const ticks = await firstChartTicks(page);
   expect(ticks).toEqual([monthISO(0), monthISO(-1), monthISO(-2)].map((m) => m.replace("-", "/")));
-  await expect(page.locator(".chart-card").first().getByText("month in progress")).toBeVisible();
 });
 
 test("the order control, behind Show more, writes order= and switches the charts", async ({ page }) => {

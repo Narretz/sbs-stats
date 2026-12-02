@@ -11,7 +11,6 @@ import { chartColors } from "@/chartColors";
 import { MonthlyChartCard } from "@/components/MonthlyChartCard";
 import { breakdownToRows, type SheetSource, type TooltipDescriptor, type TooltipTableRow } from "@/components/TooltipTable";
 import { rankedAxisProps } from "@/utils/barOrder";
-import { InProgressKey } from "@/components/InProgressKey";
 
 // A daily series ranked by value (utils/barOrder): what DailyLineChart and
 // DailyMultiLineChart draw on a ranking page. Bars, not a line — neighbouring
@@ -146,7 +145,6 @@ export function DailyRankedChart({
         <span style={{ color: c.destroyed, opacity: 0.7 }}>~ MED {s2.median.toLocaleString()}</span>
         <span style={{ color: c.destroyed, opacity: 0.7 }}>Σ TOTAL {s2.total.toLocaleString()}</span>
       </>}
-      {ranked && ranked.live.size > 0 && <InProgressKey period="today" color={currentColor} textColor={t.textMuted} />}
     </div>
   );
 

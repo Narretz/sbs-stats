@@ -20,7 +20,6 @@ import { getKyivDateString } from "@/hooks/sqlLoader";
 import { partialMonth, periodChange, previousOf } from "@/utils/periodChange";
 import { useRankedBars } from "@/hooks/useRanking";
 import { livePeriod, rankedAxisProps } from "@/utils/barOrder";
-import { InProgressKey } from "@/components/InProgressKey";
 
 export interface MonthlyTargetPairDataPoint {
   date: string;
@@ -264,7 +263,6 @@ export function MonthlyTargetPairChart({
             ⌀ {subsetLabel!.toUpperCase()} {avgRate.toFixed(1)}%
           </span>
         )}
-        {ranked && ranked.live.size > 0 && <InProgressKey period="month" color={c.barCurrent} textColor={t.textMuted} />}
       </div>
       <LazyChartArea height={220}>
         <BarChart responsive style={{ width: "100%", height: 220 }}
