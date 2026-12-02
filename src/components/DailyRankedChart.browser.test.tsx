@@ -8,11 +8,11 @@ import { RouteProvider } from "@/hooks/RouteContext";
 import { useAppRoute } from "@/hooks/useAppRoute";
 import { RankingContext } from "@/hooks/useRanking";
 import { ChartSheet } from "@/components/ChartSheet";
-import { DailyLineChart } from "@/components/DailyLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
 import type { Ranking } from "@/utils/barOrder";
 import type { DailyDataPoint, EodEstimate } from "@/types";
 
-// A daily chart on a ranking page: DailyLineChart hands its series to the
+// A daily chart on a ranking page: DailySeriesChart hands its series to the
 // ranked bar chart, which draws the days highest (or lowest) first — today,
 // still being reported, ranked at its figure so far in the darker in-progress
 // shade, its end-of-day estimate stacked on top — and names each bar's rank in
@@ -41,7 +41,7 @@ const DATA = [
 async function draw(ranking: Ranking | null, eod?: EodEstimate) {
   const r = await render(
     <Shell ranking={ranking}>
-      <DailyLineChart title="Drones" data={DATA} globalMax={0} globalMedian={0} wfull eod={eod} />
+      <DailySeriesChart title="Drones" data={DATA} globalMax={0} globalMedian={0} wfull eod={eod} />
     </Shell>,
   );
   const doc = r.container.ownerDocument;
@@ -59,7 +59,7 @@ const ticks = (doc: Document) =>
   [...doc.querySelectorAll(".chart-card .recharts-cartesian-axis-tick-value")]
     .map((e) => e.textContent ?? "").filter((t) => /^\d{4}[-/]\d{2}/.test(t));
 
-describe("DailyLineChart on a ranking page", () => {
+describe("DailySeriesChart on a ranking page", () => {
   it("draws the days as bars, highest first, without today or a gap", async () => {
     const doc = await draw({ order: "max", limit: 4 });
     await expect.poll(() => ticks(doc)).toEqual(["2026-10-02", "2026-10-05", "2026-10-01", "2026-10-04"]);

@@ -12,8 +12,8 @@ import { MonthlyChartCard } from "@/components/MonthlyChartCard";
 import { breakdownToRows, type SheetSource, type TooltipDescriptor, type TooltipTableRow } from "@/components/TooltipTable";
 import { rankedAxisProps } from "@/utils/barOrder";
 
-// A daily series ranked by value (utils/barOrder): what DailyLineChart and
-// DailyMultiLineChart draw on a ranking page. Bars, not a line — neighbouring
+// A daily series ranked by value (utils/barOrder): what DailySeriesChart and
+// DailyMultiSeriesChart draw on a ranking page. Bars, not a line — neighbouring
 // days are no longer neighbours in time, so there is nothing to join and no
 // trend to fit. A pair (hit and destroyed, launched and intercepted) ranks by
 // its first series and draws the second beside it, as the monthly pair chart

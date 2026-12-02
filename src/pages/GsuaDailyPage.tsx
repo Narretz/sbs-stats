@@ -3,8 +3,9 @@ import { Temporal } from "temporal-polyfill";
 import { useGsuaDatabaseContext } from "@/context/databases";
 import { useTheme } from "@/hooks/useTheme";
 import { useStatScope } from "@/hooks/useStatScope";
-import { DailyLineChart } from "@/components/DailyLineChart";
-import { DailyMultiLineChart, type LineSeries } from "@/components/DailyMultiLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
+import type { LineSeries } from "@/components/DailyMultiLineChart";
+import { DailyMultiSeriesChart } from "@/components/DailyMultiSeriesChart";
 import { CheckboxMultiSelect } from "@/components/CheckboxMultiSelect";
 import { axisLabel, axisSeries, directionColor, directionOptions, directionsTitle, parseDirectionsParam, sinceFirstReport } from "@/utils/gsuaDirections";
 import { DirectionCoverageChart } from "@/components/DirectionCoverageChart";
@@ -328,7 +329,7 @@ export function GsuaDailyPage({ refreshKey }: Props) {
             const pair = isCombat && filteredCoverageRows.length > 0;
             return (
               <Fragment key={k}>
-                <DailyLineChart
+                <DailySeriesChart
                   key={k}
                   title={GSUA_METRIC_LABELS[k]}
                   data={makeDataset(k)}
@@ -349,7 +350,7 @@ export function GsuaDailyPage({ refreshKey }: Props) {
                   sourcesByDate={sources}
                 />
                 {pair && ranking && (
-                  <DailyLineChart
+                  <DailySeriesChart
                     title={`${GSUA_METRIC_LABELS[k]} — Unattributed`}
                     data={unattributedDataset}
                     globalMax={0}
@@ -373,7 +374,7 @@ export function GsuaDailyPage({ refreshKey }: Props) {
         const sa = windowStats(attacks);
         return (
           <ChartGrid>
-            <DailyLineChart
+            <DailySeriesChart
               title={`Attacks · ${axisLabel(oneDirection)}`}
               data={attacks}
               globalMax={sa.max}
@@ -388,9 +389,9 @@ export function GsuaDailyPage({ refreshKey }: Props) {
       {/* Several directions: overlaid, one line each, to compare them. */}
       {selectedDirections.length > 1 && (
         <ChartGrid>
-          <DailyMultiLineChart
+          <DailyMultiSeriesChart
             title="Attacks by direction" series={directionSeries()} wfull sourcesByDate={sources}
-            rankable rankedTitles={Object.fromEntries(selectedDirections.map((a) => [a, `Attacks · ${axisLabel(a)}`]))}
+            rankedTitles={Object.fromEntries(selectedDirections.map((a) => [a, `Attacks · ${axisLabel(a)}`]))}
           />
         </ChartGrid>
       )}
