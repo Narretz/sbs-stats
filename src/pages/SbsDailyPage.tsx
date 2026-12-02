@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { Temporal } from "temporal-polyfill";
 import { useSbsDatabaseContext } from "@/context/databases";
 import { useTheme } from "@/hooks/useTheme";
-import { DailyLineChart } from "@/components/DailyLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
 import { WeekdayMultiSelect } from "@/components/WeekdayMultiSelect";
@@ -185,7 +185,7 @@ export function SbsDailyPage({ refreshKey }: DailyPageProps) {
       gridChildren={[
         ...(showWeather ? [<WeatherStripDaily key="weather" startDate={startDate} endDate={endDate} />] : []),
         ...metrics.map((m: Metric) => (
-        <DailyLineChart
+        <DailySeriesChart
           key={m.id}
           title={m.label}
           data={makeDataset(m.key)}

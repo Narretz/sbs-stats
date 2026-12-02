@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { Temporal } from "temporal-polyfill";
 import { useRuLossesDatabaseContext } from "@/context/databases";
-import { DailyLineChart } from "@/components/DailyLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
 import { WeekdayMultiSelect } from "@/components/WeekdayMultiSelect";
@@ -172,7 +172,7 @@ export function RuLossesDailyPage({ refreshKey }: Props) {
       gridChildren={[
         ...(showWeather ? [<WeatherStripDaily key="weather" startDate={startDate} endDate={endDate} />] : []),
         ...RU_LOSSES_METRIC_KEYS.map((k) => (
-        <DailyLineChart
+        <DailySeriesChart
           key={k}
           title={RU_LOSSES_METRIC_LABELS[k]}
           data={makeDataset(k)}

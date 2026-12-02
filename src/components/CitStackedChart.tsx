@@ -103,6 +103,8 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
     (d) => stackTotal(d, series.map((s) => s.key)),
   );
   const bars = ranked?.bars ?? data;
+  // Ranked, the month in progress is wherever its total so far puts it (or
+  // nowhere), its projection stacked on top as in date order.
   // A day bar with the weekend logic: spanned across its days in date order,
   // one report a bar when ranked.
   const spanned = daily && !ranked;
@@ -162,9 +164,6 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
         <span style={{ color: t.textMuted, marginLeft: header === "stats" ? 8 : 0 }}>
           <span style={{ color: c.stackProjected }}>■</span> Projected (month in progress)
         </span>
-      )}
-      {ranked && ranked.excluded > 0 && (
-        <span style={{ color: t.textMuted, marginLeft: header === "stats" ? 8 : 0 }}>excl. month in progress</span>
       )}
     </div>
   );

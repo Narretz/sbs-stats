@@ -93,9 +93,10 @@ export function MonthlyBarChart({
   const lastIdx = data.length - 1;
   // The month in progress: the last bar, or — for a source that lags into a
   // new month (monthProjection reportingMonth) — the one with the projection.
-  // A ranking leaves the month in progress out, so its last bar is just the
-  // lowest- (or highest-) ranked one.
-  const inProgress = (d: MonthlyDataPoint, i: number) => (!ranked && i === lastIdx) || d.projected != null;
+  // Ranked, it is wherever its figure so far puts it (or nowhere); the last
+  // bar is just the lowest- (or highest-) ranked one.
+  const inProgress = (d: MonthlyDataPoint, i: number) =>
+    (ranked ? ranked.live.has(d.date) : i === lastIdx) || d.projected != null;
 
   // Projected segment (current month's forecast) uses the alpha-suffixed
   // current-bar color — see chartColors.ts.
@@ -171,9 +172,6 @@ export function MonthlyBarChart({
       <span style={{ color: c.maxReference }}>▲ MAX {max.toLocaleString()}</span>
       <span style={{ color: c.medReference }}>~ MED {median.toLocaleString()}</span>
       <span style={{ color: t.textMuted }}>Σ TOTAL {total.toLocaleString()}</span>
-      {ranked && ranked.excluded > 0 && (
-        <span style={{ color: t.textMuted }}>excl. {data[0]?.date.length === 10 ? "week" : "month"} in progress</span>
-      )}
     </div>
   );
 

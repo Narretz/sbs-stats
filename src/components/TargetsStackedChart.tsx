@@ -37,8 +37,10 @@ export function TargetsStackedChart({ title, data: history, wfull, sourcesByDate
   // total; "vs prev" still reads the month before from `history`.
   const ranked = useRankedBars(history, (d) => livePeriod(getKyivDateString())(d.date), (d) => d.total);
   const data = ranked?.bars ?? history;
-  // The month in progress — none in a ranking, which leaves it out.
-  const lastIdx = ranked ? -1 : data.length - 1;
+  // The month in progress: the last bar, or ranked, wherever its total so far
+  // puts it (or nowhere).
+  const lastIdx = data.length - 1;
+  const inProgress = (d: TargetsStackPoint, i: number) => (ranked ? ranked.live.has(d.date) : i === lastIdx);
 
   const describe = (d: TargetsStackPoint): TooltipDescriptor => {
     const totalN = d.total ?? 0;
@@ -76,9 +78,9 @@ export function TargetsStackedChart({ title, data: history, wfull, sourcesByDate
       ]}
     >
       <Bar dataKey="destroyed" stackId="a" name="Destroyed" maxBarSize={MAX_BAR_SIZE}
-        shape={styledBar((_, i) => ({ fill: i === lastIdx ? c.destroyedCurrent : c.destroyed }))} />
+        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.destroyedCurrent : c.destroyed }))} />
       <Bar dataKey="damaged" stackId="a" name="Damaged" maxBarSize={MAX_BAR_SIZE}
-        shape={styledBar((_, i) => ({ fill: i === lastIdx ? c.barCurrent : c.damaged }))} />
+        shape={styledBar<TargetsStackPoint>((d, i) => ({ fill: inProgress(d, i) ? c.barCurrent : c.damaged }))} />
     </MonthlyChartCard>
   );
 }

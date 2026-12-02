@@ -4,11 +4,16 @@ import { daysBetweenInclusive, windowStartDate } from "@/utils/dayRange";
 // A chart's bars in date order, or ranked by value — the largest first ("max")
 // or the smallest ("min").
 //
-// A ranking leaves out a period with no figure (a gap, not a 0) and the one in
-// progress, which the caller names (`isLive`): today, the month with a
-// projection or the current one, the week not yet over. A past period summed
-// from fewer days than it has stays in, as it is, in both orders — its tooltip
-// says how many days it covers.
+// A ranking leaves out a period with no figure (a gap, not a 0). The one in
+// progress, which the caller names (`isLive`) — today, the month with a
+// projection or the current one, the week not yet over — is ranked at its
+// figure so far, and drawn outlined. It joins the completed periods without
+// taking one's place: they are the `limit` highest (or lowest) as if it
+// weren't there, and it shows up only where it already ranks among them —
+// on a lowest-first ranking that is often near the top, on a highest-first
+// one only once it has caught up. A past period summed from fewer days than
+// it has stays in, as it is, in both orders — its tooltip says how many days
+// it covers.
 //
 // What a ranking covers: every period from the first up to the window's end —
 // the records as they stood then — and as many of them as the window has
@@ -35,23 +40,25 @@ export function rankingOf(order: BarOrder, limit: number): Ranking | null {
 
 export interface Ranked<T> {
   bars: T[];
-  /** Periods with a figure left out: the one in progress. */
-  excluded: number;
+  /** The dates of the bars still in progress, ranked at their figure so far. */
+  live: ReadonlySet<string>;
 }
 
-/** The `limit` highest (or lowest) periods of `rows` by `valueOf`; ties by
- *  date, the earlier first. */
+/** The `limit` highest (or lowest) completed periods of `rows` by `valueOf`,
+ *  plus any period in progress that already ranks among them; ties by date,
+ *  the earlier first. */
 export function rankBars<T extends { date: string }>(
   rows: readonly T[], { order, limit }: Ranking, isLive: (row: T) => boolean,
   valueOf: (row: T) => number | null | undefined = (r) => (r as { value?: number | null }).value,
 ): Ranked<T> {
   const valued = rows.filter((r) => typeof valueOf(r) === "number");
-  const complete = valued.filter((r) => !isLive(r));
   const sign = order === "max" ? -1 : 1;
-  const bars = [...complete]
-    .sort((a, b) => sign * ((valueOf(a) as number) - (valueOf(b) as number)) || a.date.localeCompare(b.date))
-    .slice(0, Math.max(0, limit));
-  return { bars, excluded: valued.length - complete.length };
+  const cmp = (a: T, b: T) => sign * ((valueOf(a) as number) - (valueOf(b) as number)) || a.date.localeCompare(b.date);
+  const n = Math.max(0, limit);
+  const complete = valued.filter((r) => !isLive(r)).sort(cmp).slice(0, n);
+  const last = complete[complete.length - 1];
+  const live = valued.filter((r) => isLive(r) && n > 0 && (complete.length < n || cmp(r, last) < 0));
+  return { bars: [...complete, ...live].sort(cmp), live: new Set(live.map((r) => r.date)) };
 }
 
 /** A bar chart's period still in progress on `today`: the current month

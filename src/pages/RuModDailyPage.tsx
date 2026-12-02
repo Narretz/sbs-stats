@@ -2,8 +2,8 @@ import { useState, useMemo, useEffect, type ReactNode } from "react";
 import { Temporal } from "temporal-polyfill";
 import { useRuModDatabaseContext } from "@/context/databases";
 import { useTheme } from "@/hooks/useTheme";
-import { DailyLineChart } from "@/components/DailyLineChart";
-import { DailyMultiLineChart } from "@/components/DailyMultiLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
+import { DailyMultiSeriesChart } from "@/components/DailyMultiSeriesChart";
 import type { SheetSource } from "@/components/TooltipTable";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
@@ -211,7 +211,7 @@ export function RuModDailyPage({ refreshKey }: Props) {
       loadingMessage="Loading RU air-defense database…"
       gridChildren={<>
         {showWeather && <WeatherStripDaily key="weather" startDate={startDate} endDate={endDate} />}
-        <DailyLineChart
+        <DailySeriesChart
           title={RU_MOD_DAILY_TOTAL_TITLE}
           data={makeDataset("total")}
           globalMax={globalStats.total.max}
@@ -221,7 +221,7 @@ export function RuModDailyPage({ refreshKey }: Props) {
           sourcesByDate={sources}
           detailByDate={totalRegions}
         />
-        <DailyMultiLineChart
+        <DailyMultiSeriesChart
           title={RU_MOD_DAILY_WINDOWS_TITLE}
           series={[
             { key: "night", label: "Overnight", color: chartColors(t).overnight, data: makeDataset("night"),
@@ -232,7 +232,6 @@ export function RuModDailyPage({ refreshKey }: Props) {
           wfull
           sourcesByDate={sources}
           detailByDate={windowRegions}
-          rankable
           rankedTitles={{ night: "Overnight Reports", day: "Daytime Reports" }}
           rankedDetail={{ night: nightRegions, day: dayRegions }}
         />

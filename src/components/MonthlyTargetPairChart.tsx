@@ -194,8 +194,10 @@ export function MonthlyTargetPairChart({
   const lastIdx = data.length - 1;
   // The month in progress: the last bar, or — for a source that lags into a
   // new month (monthProjection reportingMonth) — the one with the projection.
-  // A ranking leaves it out, so its last bar is just the last-ranked one.
-  const inProgress = (d: MonthlyTargetPairDataPoint, i: number) => (!ranked && i === lastIdx) || d.hit_projected != null;
+  // Ranked, it is wherever its figure so far puts it (or nowhere); the last
+  // bar is just the last-ranked one.
+  const inProgress = (d: MonthlyTargetPairDataPoint, i: number) =>
+    (ranked ? ranked.live.has(d.date) : i === lastIdx) || d.hit_projected != null;
 
   const win = scope === "window";
   const primaryWin = useMemo(() => maxMedian(data.map((d) => d.hit_value)), [data]);
@@ -261,7 +263,6 @@ export function MonthlyTargetPairChart({
             ⌀ {subsetLabel!.toUpperCase()} {avgRate.toFixed(1)}%
           </span>
         )}
-        {ranked && ranked.excluded > 0 && <span style={{ color: t.textMuted }}>excl. month in progress</span>}
       </div>
       <LazyChartArea height={220}>
         <BarChart responsive style={{ width: "100%", height: 220 }}

@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { Temporal } from "temporal-polyfill";
 import { SUBSET_LABEL } from "@/tooltipLabels";
 import { useRuAirAttacksDatabaseContext } from "@/context/databases";
-import { DailyLineChart } from "@/components/DailyLineChart";
+import { DailySeriesChart } from "@/components/DailySeriesChart";
 import { airAttackSourcesByDate, type AirAttackRow } from "@/utils/sources";
 import type { SheetSource } from "@/components/TooltipTable";
 import { DataWindow } from "@/components/DataWindow";
@@ -247,7 +247,7 @@ export function RuAirAttacksDailyPage({ refreshKey }: Props) {
         {showWeather && <WeatherStripDaily key="weather" startDate={startDate} endDate={endDate} />}
           {/* Combined: total launched per day (single line), full width.
               Tooltip carries a per-category breakdown for the hovered date. */}
-          <DailyLineChart
+          <DailySeriesChart
             key="all"
             title="All — Drones + Missiles · Launched"
             data={series("all", "launched")}
@@ -262,7 +262,7 @@ export function RuAirAttacksDailyPage({ refreshKey }: Props) {
           {/* What the strikes did, per the same reports: locations hit and
               locations hit by falling debris, one figure per report. */}
           {hasImpacts && AIR_IMPACT_KEYS.map((k) => (
-            <DailyLineChart
+            <DailySeriesChart
               key={k}
               title={AIR_IMPACT_LABELS[k]}
               data={impactSeries(k)}
@@ -276,7 +276,7 @@ export function RuAirAttacksDailyPage({ refreshKey }: Props) {
           {/* Per category: launched (area) with intercepted as a filled subset.
               Tooltip carries a top-N model breakdown for the hovered date. */}
           {ATTACK_DB_CATEGORIES.map((cat) => (
-            <DailyLineChart
+            <DailySeriesChart
               key={cat}
               title={ATTACK_CATEGORY_LABELS[cat]}
               data={series(cat, "launched")}
@@ -315,7 +315,7 @@ export function RuAirAttacksDailyPage({ refreshKey }: Props) {
             const ls = stats(ld);
             const is = stats(id);
             return (
-              <DailyLineChart
+              <DailySeriesChart
                 key={`model-${model}`}
                 title={model}
                 data={ld}
