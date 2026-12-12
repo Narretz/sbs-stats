@@ -638,7 +638,7 @@ export function ComparePage({ preset }: Props) {
           <div title={[v?.note, showScope ? null : scopes?.[i]].filter(Boolean).join(" — ") || undefined}>
             {v != null ? fmtValue(v) : "—"}
             {pct != null && (
-              <span style={{ color: t.textMuted, marginLeft: 6, fontSize: 11 }}>
+              <span style={{ color: t.textMuted, marginLeft: 6, fontSize: 13 }}>
                 ({fmtPct(pct)})
               </span>
             )}
@@ -648,7 +648,7 @@ export function ComparePage({ preset }: Props) {
           </div>
           {showScope && v != null && scopes?.[i] && (
             <div style={{
-              fontSize: 11, color: t.textMuted, marginTop: 2,
+              fontSize: 13, color: t.textMuted, marginTop: 2,
               fontStyle: "italic", fontWeight: 400,
             }}>
               {scopes[i]}
@@ -663,7 +663,7 @@ export function ComparePage({ preset }: Props) {
     <tr>
       <td colSpan={columns.length + 1} style={{
         padding: "10px 16px 4px",
-        fontFamily: FONTS.display, fontWeight: 700, fontSize: 11,
+        fontFamily: FONTS.display, fontWeight: 700, fontSize: 13,
         textTransform: "uppercase", letterSpacing: "0.08em",
         color: t.textMuted,
         background: t.bgAlt,
@@ -686,7 +686,7 @@ export function ComparePage({ preset }: Props) {
         <h1 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 24, color: t.text }}>
           Compare monthly unit reports
         </h1>
-        <p style={{ fontFamily: FONTS.mono, fontSize: 11, color: t.textMuted, marginTop: 3, maxWidth: 900, lineHeight: 1.55 }}>
+        <p style={{ fontFamily: FONTS.mono, fontSize: 13, color: t.textMuted, marginTop: 3, maxWidth: 900, lineHeight: 1.55 }}>
           Side-by-side monthly reports. Add a column per unit and month, or compare the same unit between months.
           The units break down the targets differently - the categories have been grouped where it makes sense.
           Categories that do not fit together are listed at the bottom.
@@ -783,7 +783,7 @@ export function ComparePage({ preset }: Props) {
         <div style={{
           background: t.surface, border: `1px dashed ${t.border}`, borderRadius: 8,
           padding: "28px 16px", textAlign: "center",
-          fontFamily: FONTS.mono, fontSize: 12, color: t.textMuted,
+          fontFamily: FONTS.mono, fontSize: 14, color: t.textMuted,
         }}>
           Empty comparison — add a column above to begin.
         </div>
@@ -801,10 +801,10 @@ export function ComparePage({ preset }: Props) {
               borderRadius: 8,
               borderCollapse: "collapse",
               fontFamily: FONTS.mono,
-              fontSize: 13,
+              fontSize: 15,
             }}>
               <thead>
-                <tr style={{ color: t.textMuted, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <tr style={{ color: t.textMuted, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   {/* width:1% is the shrink-to-content trick — the browser
                       grows this column only as far as its content needs and
                       hands the slack to the value columns. */}
@@ -894,7 +894,7 @@ export function ComparePage({ preset }: Props) {
                           rendered, a non-breaking space when there is nothing
                           to say, so switching a note on or off never moves the
                           table below. */}
-                      <div style={{ marginTop: 4, textAlign: "left", color: t.textFaint, fontSize: 10, textTransform: "none", letterSpacing: 0 }}>
+                      <div style={{ marginTop: 4, textAlign: "left", color: t.textFaint, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>
                         {[
                           c.proj && "month-end projection",
                           i === 0 && columns.length > 1 && pctMode === "first" && "baseline",
@@ -924,7 +924,7 @@ export function ComparePage({ preset }: Props) {
                               <div style={{
                                 marginTop: 3,
                                 color: t.textFaint,
-                                fontSize: 11,
+                                fontSize: 13,
                                 whiteSpace: "normal",
                                 maxWidth: 360,
                               }}>

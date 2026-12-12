@@ -11,22 +11,24 @@
 // e2e fixtures. Run scripts/fetch_prod_dbs.sh first if data/ is empty.
 //
 // Options
-//   --zoom <pct>     browser zoom, default 100. Compensated by the device scale
-//                    factor (see --dsf), so zooming out gives the layout more
-//                    room per column instead of just shrinking the text.
-//   --dsf <n>        device scale factor. Default 100/zoom, so a zoomed-out
-//                    shot stays as legible as a 1:1 one. --dsf 1 gives the
-//                    literal shrunken render instead.
+//   --zoom <pct>     browser zoom, default 150. The viewport widens with it, so
+//                    the layout stays --width wide: zooming in gives the same
+//                    table at more pixels, not bigger text relative to it (a
+//                    narrower --width does that). Zooming out is compensated
+//                    by the device scale factor (see --dsf).
+//   --dsf <n>        device scale factor. Default max(1, 100/zoom), so a
+//                    zoomed-out shot stays as legible as a 1:1 one. --dsf 1
+//                    gives the literal shrunken render instead.
 //   --theme <t>      dark | light. Default dark.
 //   --scope          show the per-column scope captions (default hidden)
 //   --no-sub         hide sub-category rows (shown by default)
 //   --pct <mode>     first | prev — what the % change compares against
 //   --full           capture the whole page, not just the table
-//   --width <px>     layout width in CSS px, default 800 (a zoom above 100
+//   --width <px>     layout width in CSS px, default 900 (a zoom above 100
 //                    widens the viewport to keep it). The table is fluid,
 //                    so a wide viewport spreads the numbers away from their
-//                    labels; ~650px is its nowrap floor, below which the
-//                    viewport stops mattering.
+//                    labels; two columns' controls need ~900px, and below
+//                    that the second column's buttons are clipped.
 //   --out <path>     PNG path. Default tmp/compare-<cols>-<timestamp>.png
 //   --port <n>       dev server port, default 5173. An already-running server
 //                    on that port is reused; otherwise one is started and shut
@@ -71,8 +73,8 @@ function normalizeMonth(raw, spec) {
 
 function parseArgs(argv) {
   const opts = {
-    cols: [], zoom: 100, dsf: null, theme: "dark", scope: false, sub: true,
-    pct: "first", full: false, width: 800, out: null, port: 5173,
+    cols: [], zoom: 150, dsf: null, theme: "dark", scope: false, sub: true,
+    pct: "first", full: false, width: 900, out: null, port: 5173,
   };
   const want = (i, name) => {
     if (i + 1 >= argv.length) die(`${name} needs a value`);
