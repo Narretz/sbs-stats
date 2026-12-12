@@ -112,8 +112,8 @@ export const DARK: Theme = {
   surfaceBorder:"#1a2540",
   border:       "#263967",
   text:         "#e2e8f0",
-  textMuted:    "#64748b",
-  textFaint:    "#374151",
+  textMuted:    "#8190a5",   // 5.1–6.0:1 on the dark grounds (was #64748b, 3.5–4.1)
+  textFaint:    "#5b6b80",   // 3.0–3.6:1 — still a step below muted (was #374151, 1.6–1.9)
   primary:      "#00d4ff",
   onPrimary:    "#080c14",   // page ground as ink: white on this cyan is 1.8:1
   accent:       "#ff6b35",
