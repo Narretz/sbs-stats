@@ -680,15 +680,15 @@ export const CANONICAL_ROWS: CompareRow[] = [
   {
     // Matched on the BROADEST reading, which is the only one all three support.
     // «Рубикон» files personnel under «Поражены» (engaged) and «Альфа» says
-    // «знешкодили» (neutralised) — neither is killed-only, and neither
-    // publishes a killed/wounded split. SBS does, so pairing its killed figure
-    // against them understated it roughly 2x (2026-07: 5,483 against a real
-    // 11,609). Its casualties total is the like-for-like; the split it alone
-    // publishes is nested below.
+    // «знешкодили» (neutralised) — neither is killed-only. SBS publishes a
+    // killed/wounded split, so pairing its killed figure against them
+    // understated it roughly 2x (2026-07: 5,483 against a real 11,609). Its
+    // casualties total is the like-for-like; the split is nested below, and
+    // «Альфа» publishes one too from 2026-11 («безповоротні» / «санітарні»).
     group: "personnel", key: "personnel", label: "Personnel engaged / casualties",
     map: {
       sbs: ["total_personnel_casualties"],
-      "sbu-alfa": ["enemy_kia"],
+      "sbu-alfa": ["enemy_casualties"],
       rubikon: ["personnel"],
     },
     scope: {
@@ -698,11 +698,11 @@ export const CANONICAL_ROWS: CompareRow[] = [
     children: [
       {
         key: "personnel_killed", label: "killed",
-        map: { sbs: ["personnel_killed"] },
+        map: { sbs: ["personnel_killed"], "sbu-alfa": ["enemy_killed"] },
       },
       {
         key: "personnel_wounded", label: "wounded",
-        map: { sbs: ["personnel_wounded"] },
+        map: { sbs: ["personnel_wounded"], "sbu-alfa": ["enemy_wounded"] },
       },
     ],
   },

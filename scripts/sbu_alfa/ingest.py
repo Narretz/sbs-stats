@@ -101,7 +101,7 @@ CREATE INDEX IF NOT EXISTS ix_reports_period ON reports (period);
 CREATE TABLE IF NOT EXISTS counters (
   url        TEXT NOT NULL,
   scraped_at TEXT NOT NULL,
-  category   TEXT NOT NULL,         -- enemy_kia | drones | tanks | …
+  category   TEXT NOT NULL,         -- enemy_casualties | drones | tanks | …
   value      INTEGER NOT NULL,
   value_max  INTEGER,               -- non-null only for bound='range'
   bound      TEXT NOT NULL,         -- exact | at_least | approx | up_to | range

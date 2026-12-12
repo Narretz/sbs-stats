@@ -5,7 +5,7 @@ parse.py — extract structured counters from an SBU "Альфа" monthly recap 
 Source: ssu.gov.ua/novyny/alfa-sbu-* (and mirrors), or the same recap as a
 post on SBU's Telegram channel (t.me/SBUkr) — the text is the same. The unit publishes a monthly
 "TOP-1 серед підрозділів Сил оборони" recap that lists enemy losses for the
-month — roughly 10–20 numeric counters covering KIA, drones, vehicles, armor,
+month — roughly 10–20 numeric counters covering personnel casualties, drones, vehicles, armor,
 artillery, air defense, etc.
 
 This module does the pure text → rows transform; ingest.py handles I/O. Two
@@ -129,14 +129,24 @@ _UA_MONTH_LOC = {
     "липні": 7, "серпні": 8, "вересні": 9, "жовтні": 10, "листопаді": 11, "грудні": 12,
 }
 
-_PERIOD_RE = re.compile(
-    r"(?:за\s+(?:підсумками|результатами)\s+(\w+)|за\s+минулий\s+місяць)",
-    re.I,
-)
+# Nominative — the November 2026 post names its month only as a sentence
+# subject ("Листопад став особливо результативним…"). Last of the month
+# fallbacks, unanchored: "лютий" is also an adjective ("fierce"), but a
+# misreading still has to get past is_monthly_recap's counter gate.
+_UA_MONTH_NOM = {
+    "січень": 1, "лютий": 2, "березень": 3, "квітень": 4, "травень": 5, "червень": 6,
+    "липень": 7, "серпень": 8, "вересень": 9, "жовтень": 10, "листопад": 11, "грудень": 12,
+}
+
+_PERIOD_RE = re.compile(r"за\s+(?:підсумками|результатами)\s+(\w+)", re.I)
 _PERIOD_RE_LOC = re.compile(
     r"\b[ув]\s+(" + "|".join(_UA_MONTH_LOC) + r")\b",
     re.I,
 )
+# "за минулий місяць" — the month before publication; the same November post
+# has it.
+_PERIOD_RE_LAST = re.compile(r"за\s+минулий\s+місяць", re.I)
+_PERIOD_RE_NOM = re.compile(r"\b(" + "|".join(_UA_MONTH_NOM) + r")\b", re.I)
 # Year hint from article date stamps like "9 червня 2026" or "12 Травня, 2026".
 _YEAR_RE = re.compile(r"\b(20\d{2})\b")
 
@@ -155,12 +165,16 @@ def _detect_period(text: str, published_at: str | None = None) -> tuple[str | No
     Two phrasings seen so far:
       Mar/Apr/May: 'за підсумками <month-genitive>' or 'за результатами …'
       Jun:         'У <month-locative>' with no 'за підсумками' anywhere
+      Nov:         'за минулий місяць' + '<Month-nominative> став…'
 
     The headline often contains 'за результатами бойової роботи у квітні'
     (group(1) here captures 'бойової', not a month) BEFORE the body's true
     'За підсумками квітня'. So we iterate matches and accept the first one
     whose captured word is a known month genitive. If no genitive is found,
-    fall back to the "[у|в] <locative>" pattern.
+    fall back to the "[у|в] <locative>" pattern, then "за минулий місяць"
+    (the month before `published_at`), then a bare nominative month name. The
+    two newer fallbacks come last so no text an earlier pattern dates changes
+    its period.
     """
     month = None
     for m in _PERIOD_RE.finditer(text):
@@ -172,6 +186,16 @@ def _detect_period(text: str, published_at: str | None = None) -> tuple[str | No
         m = _PERIOD_RE_LOC.search(text)
         if m:
             month = _UA_MONTH_LOC.get(m.group(1).lower())
+    if not month and published_at and _PERIOD_RE_LAST.search(text):
+        # Relative to publication, so a year in the text doesn't apply.
+        year, month = int(published_at[:4]), int(published_at[5:7]) - 1
+        if month == 0:
+            year, month = year - 1, 12
+        return f"{year:04d}-{month:02d}", "month"
+    if not month:
+        m = _PERIOD_RE_NOM.search(text)
+        if m:
+            month = _UA_MONTH_NOM[m.group(1).lower()]
     if not month:
         return None, None
     # A Telegram post has no date stamp in its text ("у березні", no year);
@@ -185,7 +209,7 @@ def _detect_period(text: str, published_at: str | None = None) -> tuple[str | No
     return f"{int(year_m.group(1)):04d}-{month:02d}", "month"
 
 
-# Bound qualifiers that can stand directly before a number — the headline KIA
+# Bound qualifiers that can stand directly before a number — the headline casualties
 # is the line that carries one ("понад 10 200", "майже 6000", "майже 11 тис.").
 # Keyed by the phrase with its whitespace collapsed; the regex tries longer
 # phrases first ("більше ніж" before "більше", "не менше ніж" before "не
@@ -247,16 +271,27 @@ def _bound_for_match(text: str, num_start: int) -> str:
 # the more specific pattern goes first (e.g. tanks before generic armored).
 
 CATEGORIES: list[tuple[str, list[re.Pattern[str]]]] = [
-    # Headline KIA — "понад N окупантів/піхотинців", "майже 11 тис. окупантів".
+    # Headline casualties — "понад N окупантів/піхотинців", "майже 11 тис. окупантів".
     # The noun is the anchor, so it takes the likely alternatives too; the
-    # qualifier in front of the number is _bound_for_match's.
-    ("enemy_kia", [
+    # qualifier in front of the number is _bound_for_match's. SBU's
+    # «знешкодили» — killed and wounded together; from November 2026 the recap
+    # splits it, into the two categories below.
+    ("enemy_casualties", [
         re.compile(
             rf"{_NUM}\s+(?:(?:російських|ворожих)\s+)*"
             r"(?:піхотинців|окупантів|загарбників|росіян|військовослужбовців|солдатів"
             r"|(?:одиниць\s+)?(?:живої\s+сили|особового\s+складу))",
             re.I,
         ),
+    ]),
+
+    # The split of the headline — "Із них 12 392 — безповоротні втрати
+    # противника, ще 6 141 — санітарні" (Nov 2026).
+    ("enemy_killed", [
+        re.compile(rf"{_NUM}\s*[—–-]?\s*безповоротн\w+", re.I),
+    ]),
+    ("enemy_wounded", [
+        re.compile(rf"{_NUM}\s*[—–-]?\s*санітарн\w+", re.I),
     ]),
 
     # Aggregate "N інших цілей" + the destroyed/damaged split.
@@ -364,6 +399,10 @@ CATEGORIES: list[tuple[str, list[re.Pattern[str]]]] = [
     ("watercraft", [
         re.compile(rf"{_NUM}\s+одиниц\w+\s+водн\w+\s+транспорт", re.I),
     ]),
+    # "75 інфраструктурних об’єктів" (Nov 2026).
+    ("infrastructure", [
+        re.compile(rf"{_NUM}\s+інфраструктурн\w+\s+об[’'ʼ]?єкт", re.I),
+    ]),
     ("depots", [
         # "боєприпасами" is sometimes abbreviated "БК" (боєкомплект) —
         # "233 склади з БК та майном" (Jul 2026) vs "склади з боєприпасами".
@@ -442,6 +481,13 @@ def _raw_label_for(text: str, m: re.Match[str], num_start: int) -> str:
     return re.sub(r"\s+", " ", snippet)
 
 
+# Categories read from their largest match rather than their first. The casualties
+# headline can be preceded by a smaller figure of the same kind — November
+# 2026's post opens with a daily record ("майже 1200 окупантів") before the
+# month's "18 533 загарбників" — and a month's total is never below it.
+_LARGEST_WINS = {"enemy_casualties"}
+
+
 def parse(text: str, published_at: str | None = None) -> ParsedReport:
     """Parse extracted body text into a ParsedReport. Idempotent.
 
@@ -454,7 +500,10 @@ def parse(text: str, published_at: str | None = None) -> ParsedReport:
     claimed: list[tuple[int, int]] = []
     for category, patterns in CATEGORIES:
         for pat in patterns:
-            m = pat.search(text)
+            if category in _LARGEST_WINS:
+                m = max(pat.finditer(text), key=lambda m: _to_int(m.group(1)), default=None)
+            else:
+                m = pat.search(text)
             if not m:
                 continue
             num_start = m.start(1)

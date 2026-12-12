@@ -130,7 +130,7 @@ Bound model mirrors `scripts/missile_stockpile/reports.json` (the HUR view):
 | `up_to`     | "до", "≤"                                  | (not yet seen)                   |
 | `range`     | `value..value_max`                         | (not yet seen)                   |
 
-The KIA number is always rounded and qualified: `at_least` ("понад N") in most
+The personnel casualties number is always rounded and qualified: `at_least` ("понад N") in most
 months, `approx` ("майже N") in others. The frontend notes each month's bound
 in the tooltip ("Self-reported floor" / "Approximate"), so the reader knows the
 count is not a precise figure.

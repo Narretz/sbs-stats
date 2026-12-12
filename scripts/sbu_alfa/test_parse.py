@@ -22,10 +22,10 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 def _parsed(name: str):
     path = FIXTURES / f"{name}.html"
     if not path.exists():
-        # fixtures/ is gitignored; only the fixtures explicitly force-added to
-        # the repo are present in a fresh checkout. Skip (visibly) rather than
-        # erroring, so a real parser regression isn't buried under missing-file
-        # failures for months whose HTML was never committed.
+        # The *.html fixtures are tracked (see .gitignore), but one can still
+        # be missing — added locally and not yet committed. Skip (visibly)
+        # rather than erroring, so a real parser regression isn't buried under
+        # missing-file failures.
         pytest.skip(f"fixture {path.name} is not in the repo")
     return parse(extract_text(path.read_text()))
 
@@ -36,7 +36,7 @@ def _by_cat(report) -> dict[str, tuple[int, str]]:
 
 # Expected per the source articles. (value, bound)
 MARCH_EXPECTED = {
-    "enemy_kia":         (10_200, "at_least"),
+    "enemy_casualties":         (10_200, "at_least"),
     "targets_total":     (7_346,  "exact"),
     "targets_destroyed": (5_122,  "exact"),
     "targets_damaged":   (2_224,  "exact"),
@@ -51,7 +51,7 @@ MARCH_EXPECTED = {
     "mlrs":              (10,     "exact"),
 }
 APRIL_EXPECTED = {
-    "enemy_kia":         (10_000, "at_least"),
+    "enemy_casualties":         (10_000, "at_least"),
     "targets_total":     (10_518, "exact"),
     "targets_destroyed": (7_649,  "exact"),
     "targets_damaged":   (2_869,  "exact"),
@@ -71,7 +71,7 @@ APRIL_EXPECTED = {
     "aircraft":          (2,      "exact"),
 }
 MAY_EXPECTED = {
-    "enemy_kia":            (8_000, "at_least"),
+    "enemy_casualties":            (8_000, "at_least"),
     "drones":               (5_535, "exact"),
     "vehicles_auto_total":  (2_807, "exact"),
     "comms":                (2_214, "exact"),
@@ -92,7 +92,7 @@ MAY_EXPECTED = {
 # widened to cover both. It also introduces the "розрахунки БпЛА" (UAV-crew)
 # category (now tracked as drone_crews).
 JUNE_EXPECTED = {
-    "enemy_kia":            (5_500, "at_least"),
+    "enemy_casualties":            (5_500, "at_least"),
     "drones":               (6_909, "exact"),
     "drone_crews":          (433,   "exact"),
     "vehicles_auto_total":  (2_402, "exact"),
@@ -113,7 +113,7 @@ JUNE_EXPECTED = {
 # (air_defense, was genitive-only), the "БК" abbreviation in "233 склади з БК"
 # (depots), and "549 розрахунків БпЛА" (drone_crews).
 JULY_EXPECTED = {
-    "enemy_kia":            (6_000, "approx"),
+    "enemy_casualties":            (6_000, "approx"),
     "drones":               (8_748, "exact"),
     "drone_crews":          (549,   "exact"),
     "vehicles_auto_total":  (3_297, "exact"),
@@ -137,7 +137,7 @@ JULY_EXPECTED = {
 # бойові броньовані машини" (nom. pl., where earlier months had the genitive
 # "бойових броньованих машин"). Both lines were dropped before the widening.
 AUGUST_EXPECTED = {
-    "enemy_kia":            (6_000, "approx"),
+    "enemy_casualties":            (6_000, "approx"),
     "drones":               (9_142, "exact"),
     "drone_crews":          (756,   "exact"),
     "vehicles_auto_total":  (2_977, "exact"),
@@ -158,7 +158,7 @@ AUGUST_EXPECTED = {
 # The first recap given in thousands ("майже 11 тис. окупантів"), with two new
 # categories and IFVs abbreviated ("1 танк та 8 ББМ").
 OCTOBER_EXPECTED = {
-    "enemy_kia":            (11_000, "approx"),
+    "enemy_casualties":            (11_000, "approx"),
     "drones":               (4_883, "exact"),
     "comms":                (2_388, "exact"),
     "vehicles_auto_total":  (2_251, "exact"),
@@ -255,7 +255,7 @@ def test_drift_detector_flags_a_missed_counter():
 ])
 def test_kia_qualifiers(text, value, bound):
     got = _by_cat(parse(text))
-    assert got["enemy_kia"] == (value, bound)
+    assert got["enemy_casualties"] == (value, bound)
 
 
 def test_qualifier_must_stand_before_the_number():
@@ -263,4 +263,78 @@ def test_qualifier_must_stand_before_the_number():
     word, or a qualifier belonging to the previous line, doesn't."""
     got = _by_cat(parse("понад 10 000 окупантів. Також уражено: 5 одиниць водного транспорту"))
     assert got["watercraft"] == (5, "exact")
-    assert got["enemy_kia"] == (10_000, "at_least")
+    assert got["enemy_casualties"] == (10_000, "at_least")
+
+
+# The November 2026 recap, read from SBU's Telegram channel
+# (https://t.me/SBUkr/19266; fixtures/telegram-19266.html is its preview page).
+# It names the month only as "Листопад став…" and "за минулий місяць", and
+# leads with a daily record ("майже 1200 окупантів") before the month's casualties,
+# the first recap to split it into killed and wounded.
+NOVEMBER_RECAP_ID = 19266
+NOVEMBER_EXPECTED = {
+    "enemy_casualties":            (18_533, "exact"),
+    "enemy_killed":         (12_392, "exact"),
+    "enemy_wounded":        (6_141,  "exact"),
+    "drones":               (3_138, "exact"),
+    "vehicles_auto_total":  (2_395, "exact"),
+    "comms":                (1_485, "exact"),
+    "fortifications":       (575,   "exact"),
+    "drone_crews":          (456,   "exact"),
+    "depots":               (80,    "exact"),
+    "infrastructure":       (75,    "exact"),
+    "armored_total":        (25,    "exact"),
+    "tanks":                (1,     "exact"),
+    "ifvs":                 (24,    "exact"),
+    "radar":                (20,    "exact"),
+    "air_defense":          (15,    "exact"),
+    "mlrs":                 (12,    "exact"),
+    "command_posts":        (12,    "exact"),
+    "artillery":            (11,    "exact"),
+    "watercraft":           (9,     "exact"),
+    "missile_systems":      (2,     "exact"),
+}
+
+
+def test_november_post_is_dated_and_read_from_its_monthly_total():
+    import telegram as tg
+
+    from parse import is_monthly_recap
+
+    html = (FIXTURES / "telegram-19266.html").read_text(encoding="utf-8")
+    posts = tg.posts_on_page(html)[0]
+    reports = {pid: parse(text, tg.kyiv_date(dt)) for pid, dt, text in posts}
+    report = reports[NOVEMBER_RECAP_ID]
+    assert report.period == "2026-11"
+    assert report.report_type == "monthly_top1"
+    assert _by_cat(report) == NOVEMBER_EXPECTED
+    # The looser month fallbacks date some ordinary posts too; the counter
+    # gate is what keeps them out.
+    assert [pid for pid, r in reports.items() if is_monthly_recap(r)] == [NOVEMBER_RECAP_ID]
+
+
+@pytest.mark.parametrize("text, published_at, period", [
+    ("Загалом за минулий місяць воїни знешкодили", "2026-12-12", "2026-11"),
+    # January's "last month" is the previous year's December, whatever year
+    # the text mentions.
+    ("за минулий місяць, 2026 рік", "2027-01-09", "2026-12"),
+    # A named month wins over the relative phrase.
+    ("За підсумками жовтня і за минулий місяць", "2026-12-12", "2026-10"),
+    ("У жовтні, як і за минулий місяць", "2026-12-12", "2026-10"),
+    # A bare nominative is dated by the posting, like a locative.
+    ("Листопад став особливо результативним", "2026-12-12", "2026-11"),
+    ("Грудень став особливо результативним", "2027-01-08", "2026-12"),
+])
+def test_period_fallbacks(text, published_at, period):
+    assert parse(text, published_at).period == period
+
+
+def test_last_month_needs_a_posting_date():
+    """Without one (an article whose date stamp wasn't found), "минулий
+    місяць" dates nothing."""
+    assert parse("Загалом за минулий місяць воїни знешкодили").period is None
+
+
+def test_the_largest_kia_figure_is_the_months():
+    got = _by_cat(parse("добовий рекорд — майже 1200 окупантів. За місяць — 18 533 загарбників"))
+    assert got["enemy_casualties"] == (18_533, "exact")

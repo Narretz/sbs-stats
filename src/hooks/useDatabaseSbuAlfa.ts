@@ -62,17 +62,17 @@ function deriveVehiclesCombined(rows: SbuAlfaCounterRow[]): SbuAlfaCounterRow[] 
 // Categories that must NOT enter the enumerated sum: SBU's own aggregates of
 // the very parts being summed. Adding them back would double-count.
 //
-// `enemy_kia` is deliberately NOT here — personnel are just another category
+// `enemy_casualties` is deliberately NOT here — personnel are just another category
 // the unit reports hitting, and counting them matches how Rubikon treats
 // «Живая сила», which keeps the two datasets comparable. The old reason for
-// holding KIA out was to stay commensurable with `targets_total`, SBU's
+// holding casualties out was to stay commensurable with `targets_total`, SBU's
 // "N ІНШИХ цілей" ("N OTHER targets") line — but SBU stopped publishing that
 // after 2026-04, so the sum is no longer being lined up against it.
 const NOT_A_TARGET_CATEGORY = new Set<SbuAlfaCategoryKey>([
   "targets_total", "targets_destroyed", "targets_damaged",
 ]);
 
-// The sum is only as precise as its least precise part. KIA is the one bounded
+// The sum is only as precise as its least precise part. Casualties are the one bounded
 // counter SBU publishes ("понад N" → at_least, "майже N" → approx), so folding
 // it in makes the total bounded too — silently reporting it as `exact` would
 // overstate what the source said.
@@ -88,10 +88,12 @@ function weakestBound(rows: SbuAlfaCounterRow[]): SbuAlfaBound {
 // Parent → the children it already contains. Verified against every published
 // month: armored_total is exactly tanks + ifvs (69 = 23+46, 62 = 15+47,
 // 33 = 7+26, 67 = 20+47), and vehicles_auto_total is light + moto + trucks
-// (stated from May, derived above for March/April). Counting both sides would
+// (stated from May, derived above for March/April); enemy_casualties is killed +
+// wounded (18 533 = 12 392 + 6 141, 2026-11). Counting both sides would
 // double-count, so when a parent is present its children are skipped; when it
 // is absent the children stand in for it.
 const PARENT_CHILDREN: Partial<Record<SbuAlfaCategoryKey, SbuAlfaCategoryKey[]>> = {
+  enemy_casualties: ["enemy_killed", "enemy_wounded"],
   armored_total: ["tanks", "ifvs"],
   vehicles_auto_total: ["vehicles_light", "vehicles_moto", "vehicles_trucks"],
 };
@@ -100,8 +102,8 @@ const PARENT_CHILDREN: Partial<Record<SbuAlfaCategoryKey, SbuAlfaCategoryKey[]>>
 // per period.
 //
 // This is NOT `targets_total`, and is not comparable to it: that counter is
-// SBU's "N інших цілей" ("N OTHER targets"), which excludes the KIA line this
-// sum includes. It is a LOWER BOUND twice over — KIA is reported as "понад N"
+// SBU's "N інших цілей" ("N OTHER targets"), which excludes the casualties line this
+// sum includes. It is a LOWER BOUND twice over — casualties are reported as "понад N"
 // ("over"), and the equipment list is introduced with "серед" ("among") the
 // objects hit, so on the two months where SBU also stated a total the
 // equipment part alone reached ~90% of it (2026-03: 6 681 of 7 346; 2026-04:
@@ -128,10 +130,10 @@ function deriveEnumeratedTargets(rows: SbuAlfaCounterRow[]): SbuAlfaCounterRow[]
     if (!parts.length) continue;
     const seed = parts[0];
     const bound = weakestBound(parts);
-    // The KIA line's own words, since they vary month to month.
-    const kia = parts.find((r) => r.category === "enemy_kia");
-    const kiaPhrase = kia?.bound === "at_least" ? `the KIA line is a floor ("over"), and `
-      : kia?.bound === "approx" ? `the KIA line is approximate ("almost" / "about"), and `
+    // The casualties line's own words, since they vary month to month.
+    const kia = parts.find((r) => r.category === "enemy_casualties");
+    const kiaPhrase = kia?.bound === "at_least" ? `the casualties line is a floor ("over"), and `
+      : kia?.bound === "approx" ? `the casualties line is approximate ("almost" / "about"), and `
       : "";
     synthesized.push({
       period: seed.period,

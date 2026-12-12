@@ -178,7 +178,7 @@ export function SbuAlfaMonthlyPage({ refreshKey }: Props) {
         {" "}
         <a href="https://t.me/SBUkr" rel="nofollow external">Telegram channel</a>.
         {" "}
-        KIA is a rounded, qualified figure — "понад N" ("over") or "майже N" ("almost"); the tooltip
+        Personnel casualties are a rounded, qualified figure — "понад N" ("over") or "майже N" ("almost"); the tooltip
         quotes the phrasing. All other counters are bare numbers.
         {" "}
         The first chart is <strong>ours, not SBU's</strong>: every listed category summed together,

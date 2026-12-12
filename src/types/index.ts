@@ -850,17 +850,21 @@ export type RuAdMonthlyRow = {
 // ─── SBU Alfa (ssu.gov.ua monthly recap → sbu-alfa.db) ─────────────────────────
 // SBU's "TOP-1 серед підрозділів Сил оборони" monthly recap (running since
 // 2026-03). Numbers are unit self-reports — destroyed/damaged enemy assets — so
-// frame them in the UI as claims, not verified counts. KIA is the qualified one —
+// frame them in the UI as claims, not verified counts. Casualties are the qualified one —
 // "понад N" (at_least), "майже N" / "майже 11 тис." (approx); other counters are
 // bare numbers (exact). See
 // scripts/sbu_alfa/parse.py for the bound model (mirrors HUR's reports.json).
 export const SBU_ALFA_CATEGORY_KEYS = [
-  "enemy_kia",
+  // SBU's «знешкодили» — killed and wounded together;
+  // split into the two below from 2026-11.
+  "enemy_casualties",
+  "enemy_killed",
+  "enemy_wounded",
   // Synthesised by useDatabaseSbuAlfa, not stated by SBU: the sum of every
   // category it listed, personnel included (matching how Rubikon counts
   // «Живая сила»). NOT comparable with `targets_total` — that's SBU's "N інших
-  // цілей" ("N OTHER targets"), which excludes the KIA line. A lower bound
-  // twice over: KIA is "понад N" ("over"), and the equipment list is
+  // цілей" ("N OTHER targets"), which excludes the casualties line. A lower bound
+  // twice over: casualties are "понад N" ("over"), and the equipment list is
   // introduced with "серед" ("among") the objects hit.
   "targets_enumerated",
   "targets_total",
@@ -883,6 +887,7 @@ export const SBU_ALFA_CATEGORY_KEYS = [
   "aircraft",
   "watercraft",
   "depots",
+  "infrastructure",
   "vehicles_light",
   "vehicles_moto",
   "vehicles_trucks",
@@ -890,7 +895,9 @@ export const SBU_ALFA_CATEGORY_KEYS = [
 export type SbuAlfaCategoryKey = (typeof SBU_ALFA_CATEGORY_KEYS)[number];
 
 export const SBU_ALFA_CATEGORY_LABELS: Record<SbuAlfaCategoryKey, string> = {
-  enemy_kia: "Personnel Killed",
+  enemy_casualties: "Personnel Casualties",
+  enemy_killed: "Personnel Killed",
+  enemy_wounded: "Personnel Wounded",
   targets_enumerated: "All targets engaged — sum of categories",
   targets_total: "Other targets — total",
   targets_destroyed: "Other targets — destroyed",
@@ -915,6 +922,7 @@ export const SBU_ALFA_CATEGORY_LABELS: Record<SbuAlfaCategoryKey, string> = {
   aircraft: "Aircraft",
   watercraft: "Watercraft",
   depots: "Ammo / supply depots",
+  infrastructure: "Infrastructure objects",
 };
 
 export type SbuAlfaBound = "exact" | "at_least" | "approx" | "up_to" | "range";
