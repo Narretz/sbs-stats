@@ -8,7 +8,7 @@ https://docs.google.com/spreadsheets/d/1U1kZiRglakIO_rfyYaR2cNaD2DUNCGKWv60iDPsp
 
 There is no licence on it. CI still ingests it daily into R2, as a public
 backup of the sheet; DISPLAYING it is a separate, build-time switch
-(SHOW_UA_LOSSES_RU_MOD, see README.md), off in production.
+(SHOW_UA_LOSSES_RU_MOD, see README.md).
 
 THE SHEET'S SHAPE. One row per MoD report day, ~290 columns. Header text, not
 position, identifies a column: Felix inserts a model column wherever it belongs

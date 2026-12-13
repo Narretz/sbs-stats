@@ -47,8 +47,13 @@ jobs:
       - name: Populate public/vendor (sql.js + httpvfs assets)
         run: npm run setup-dev
 
+      # SHOW_UA_LOSSES_RU_MOD decides whether the UA LOSSES - RU MoD view is in
+      # the build (vite.config.ts): a repo variable, so it can be switched off
+      # without a commit. Unset → empty → off.
       - name: Build
         run: npm run build
+        env:
+          SHOW_UA_LOSSES_RU_MOD: ${{ vars.SHOW_UA_LOSSES_RU_MOD }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

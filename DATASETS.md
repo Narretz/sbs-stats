@@ -214,10 +214,11 @@ The MoD's cumulative Ukrainian-loss reporting has *thinned out over time*:
   equipment from those; (c) pin down exactly when personnel reporting stopped (looks pre-2025 already);
   (d) compare equipment trend against the GSUA RU-LOSSES series. Deep history needs the telethon backend.
 
-### NedSnow2019 (John Felix) Google Sheet — LIVE — ✅ INTEGRATED, NOT DISPLAYED IN PRODUCTION (site "ua-losses-ru-mod-john-felix")
+### NedSnow2019 (John Felix) Google Sheet — LIVE — ✅ INTEGRATED, DISPLAYED BEHIND A SWITCH (site "ua-losses-ru-mod-john-felix")
 - **Integrated 2026-10-01.** No licence on the sheet; the maintainer was contacted and hasn't
-  answered. CI backs the DB up to R2 twice a day, but the site is built only with
-  `SHOW_UA_LOSSES_RU_MOD=true` (dev), so production doesn't show it. See
+  answered. CI backs the DB up to R2 twice a day; the site is built only with
+  `SHOW_UA_LOSSES_RU_MOD=true` — `.env.development`, and in production the repo variable
+  of that name, which `deploy.yml` passes to the build. See
   `scripts/ua_losses_ru_mod/README.md` for the sheet's structure and how it's stored. The
   analysis below predates it and still holds.
 - https://docs.google.com/spreadsheets/d/1U1kZiRglakIO_rfyYaR2cNaD2DUNCGKWv60iDPspgFs/
@@ -611,8 +612,8 @@ Done (each is a live R2 SQLite + a site-picker entry):
 - **SBU Alfa monthly recap** — `sbu-alfa.db`; found on SBU's Telegram channel (t.me/SBUkr,
   public `t.me/s` preview), stored under the post's or the ssu.gov.ua press release's URL
 - **UA losses claimed by the RU MoD** — `ua-losses-ru-mod-john-felix.db` from John Felix's
-  sheet (§3). No licence: backed up to R2 by CI, but the site is built only with
-  `SHOW_UA_LOSSES_RU_MOD=true`, which production isn't.
+  sheet (§3). No licence: backed up to R2 by CI; the site is built only with
+  `SHOW_UA_LOSSES_RU_MOD=true` (in production, the repo variable `deploy.yml` passes on).
 - **Rubikon monthly recap** — `rubikon.db`; Центр «Рубикон» (RU UAV unit) posts one
   fixed-shape recap of the previous month on the 3rd–4th to @icpbtrubicon, scraped from
   the public `t.me/s` preview (no API account). Self-reported claims, «Поражены»

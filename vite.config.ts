@@ -13,8 +13,9 @@ const REPO_NAME = "sbs-stats";
 // (src/sites/uaLossesRuMod): without SHOW_UA_LOSSES_RU_MOD=true its import
 // resolves to an empty stub, so the build leaves its code out entirely rather
 // than hiding it. Not a VITE_ variable — it decides what gets built, and the
-// app has no business reading it. Set in .env.development; unset in
-// production, e2e and the vitest run.
+// app has no business reading it. Set in .env.development; in production by
+// the repo variable deploy.yml passes to the build (loadEnv with an empty
+// prefix reads process.env too); unset in e2e and the vitest run.
 const gatedDataset = (env: Record<string, string>) =>
   fileURLToPath(new URL(
     env.SHOW_UA_LOSSES_RU_MOD === "true" ? "./src/sites/uaLossesRuMod/index.tsx" : "./src/sites/uaLossesRuMod/off.ts",

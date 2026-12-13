@@ -7,7 +7,7 @@ Builds **`ua-losses-ru-mod-john-felix.db`** — the **UA LOSSES - RU MoD** view
 of the Ukrainian losses the Russian MoD claims, first tab, via its public CSV
 export. stdlib only.
 
-## Backed up, not displayed
+## Backed up, displayed behind a switch
 
 The sheet carries no licence, and the maintainer hasn't answered yet. Two
 things are kept apart:
@@ -16,19 +16,25 @@ things are kept apart:
   twice a day and uploads the DB to R2 when anything changed, so the sheet's
   history survives whatever happens to the sheet. Its URL is in
   `.env.production` as `VITE_UA_LOSSES_RU_MOD_DB_URL`, which is what
-  `scripts/fetch_prod_dbs.sh` downloads from — but no production code reads it.
+  `scripts/fetch_prod_dbs.sh` downloads from, and what a build with the switch
+  on reads.
 - **Display — a build-time switch.** Everything the app needs to show the data
   (pages, hook, context, combined-chart metrics) is reached through one import,
   `@/sites/uaLossesRuMod`. `vite.config.ts` resolves it to the real module only
-  when `SHOW_UA_LOSSES_RU_MOD=true` — set in `.env.development` — and otherwise
-  to `src/sites/uaLossesRuMod/off.ts`, the same exports, empty. So the
-  production build doesn't hide the dataset, it doesn't contain it: what's left
+  when `SHOW_UA_LOSSES_RU_MOD=true` — set in `.env.development`, and for
+  production by the repo variable of that name, which `deploy.yml` passes to
+  the build step — and otherwise
+  to `src/sites/uaLossesRuMod/off.ts`, the same exports, empty. So a build
+  without the switch doesn't hide the dataset, it doesn't contain it: what's left
   is the site's name in `SITES` (flagged `gated`) and the combined charts'
   source label. Not the DB URL deciding it: that would tie display to whether a
   backup exists.
 
-Showing it publicly later means setting `SHOW_UA_LOSSES_RU_MOD=true` for the
-production build (the deploy workflow's env, or `.env.production`).
+Production shows it when the GitHub repo variable `SHOW_UA_LOSSES_RU_MOD` is
+`true` (Settings → Secrets and variables → Actions → Variables);
+`.github/workflows/deploy.yml` hands it to the build. Taking it down again is
+deleting the variable (or setting it to anything else) and re-running the
+deploy — no commit.
 
 ```sh
 python3 scripts/ua_losses_ru_mod/ingest.py --out data/ua-losses-ru-mod-john-felix.db

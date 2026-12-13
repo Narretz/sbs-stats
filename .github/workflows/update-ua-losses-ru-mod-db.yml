@@ -1,9 +1,10 @@
 name: Update UA Losses (RU MoD claims) Database
 
 # John Felix's hand-compiled sheet of the Ukrainian losses the Russian MoD
-# claims (scripts/ua_losses_ru_mod). The sheet has no licence, so this is a
-# BACKUP only: the DB lands on R2, but the site that would display it is built
-# only where SHOW_UA_LOSSES_RU_MOD=true, which production is not.
+# claims (scripts/ua_losses_ru_mod). The sheet has no licence; this job is the
+# backup: the DB lands on R2, and the site that displays it is built only where
+# SHOW_UA_LOSSES_RU_MOD=true (in production, the repo variable deploy.yml
+# passes to the build).
 
 on:
   workflow_dispatch:
