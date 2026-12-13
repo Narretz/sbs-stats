@@ -86,6 +86,14 @@ const PROJ = PROJ_TOKEN;
 // consecutive months).
 export type PctMode = "first" | "prev";
 
+// The page's font sizes, as fractions of one variable rather than fixed px:
+// `px` is the size at the default, and the screenshot script raises
+// --compare-text to make every size grow together (styles/theme.css
+// .compare-page, which scales the controls the same way). A calc of the
+// variable rather than em, so a size nested in another doesn't compound.
+const COMPARE_TEXT = 14;
+const compareText = (px: number) => `calc(var(--compare-text, ${COMPARE_TEXT}px) * ${px} / ${COMPARE_TEXT})`;
+
 function readParam(name: string): string | null {
   return new URLSearchParams(window.location.search).get(name);
 }
@@ -641,7 +649,7 @@ export function ComparePage({ preset }: Props) {
           <div title={[v?.note, showScope ? null : scopes?.[i]].filter(Boolean).join(" — ") || undefined}>
             {v != null ? fmtValue(v) : "—"}
             {pct != null && (
-              <span style={{ color: t.textMuted, marginLeft: 6, fontSize: 13 }}>
+              <span style={{ color: t.textMuted, marginLeft: 6, fontSize: compareText(12) }}>
                 ({fmtPct(pct)})
               </span>
             )}
@@ -651,7 +659,7 @@ export function ComparePage({ preset }: Props) {
           </div>
           {showScope && v != null && scopes?.[i] && (
             <div style={{
-              fontSize: 13, color: t.textMuted, marginTop: 2,
+              fontSize: compareText(12), color: t.textMuted, marginTop: 2,
               fontStyle: "italic", fontWeight: 400,
             }}>
               {scopes[i]}
@@ -666,7 +674,7 @@ export function ComparePage({ preset }: Props) {
     <tr>
       <td colSpan={columns.length + 1} style={{
         padding: "10px 16px 4px",
-        fontFamily: FONTS.display, fontWeight: 700, fontSize: 13,
+        fontFamily: FONTS.display, fontWeight: 700, fontSize: compareText(12),
         textTransform: "uppercase", letterSpacing: "0.08em",
         color: t.textMuted,
         background: t.bgAlt,
@@ -684,12 +692,12 @@ export function ComparePage({ preset }: Props) {
   const groups: CompareGroup[] = ["context", "activity", "personnel", "struck"];
 
   return (
-    <div>
+    <div className="compare-page">
       <div style={{ display: "flex", gap: 8, flexDirection: "column", marginBottom: 16 }}>
         <h1 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 24, color: t.text }}>
           Compare monthly unit reports
         </h1>
-        <p style={{ fontFamily: FONTS.mono, fontSize: 13, color: t.textMuted, marginTop: 3, maxWidth: 900, lineHeight: 1.55 }}>
+        <p style={{ fontFamily: FONTS.mono, fontSize: compareText(12), color: t.textMuted, marginTop: 3, maxWidth: 900, lineHeight: 1.55 }}>
           Side-by-side monthly reports. Add a column per unit and month, or compare the same unit between months.
           The units break down the targets differently - the categories have been grouped where it makes sense.
           Categories that do not fit together are listed at the bottom.
@@ -788,7 +796,7 @@ export function ComparePage({ preset }: Props) {
         <div style={{
           background: t.surface, border: `1px dashed ${t.border}`, borderRadius: 8,
           padding: "28px 16px", textAlign: "center",
-          fontFamily: FONTS.mono, fontSize: 14, color: t.textMuted,
+          fontFamily: FONTS.mono, fontSize: compareText(13), color: t.textMuted,
         }}>
           Empty comparison — add a column above to begin.
         </div>
@@ -806,10 +814,10 @@ export function ComparePage({ preset }: Props) {
               borderRadius: 8,
               borderCollapse: "collapse",
               fontFamily: FONTS.mono,
-              fontSize: 15,
+              fontSize: compareText(14),
             }}>
               <thead>
-                <tr style={{ color: t.textMuted, fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <tr style={{ color: t.textMuted, fontSize: compareText(12), textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   {/* width:1% is the shrink-to-content trick — the browser
                       grows this column only as far as its content needs and
                       hands the slack to the value columns. */}
@@ -899,7 +907,7 @@ export function ComparePage({ preset }: Props) {
                           rendered, a non-breaking space when there is nothing
                           to say, so switching a note on or off never moves the
                           table below. */}
-                      <div style={{ marginTop: 4, textAlign: "left", color: t.textFaint, fontSize: 12, textTransform: "none", letterSpacing: 0 }}>
+                      <div style={{ marginTop: 4, textAlign: "left", color: t.textFaint, fontSize: compareText(11), textTransform: "none", letterSpacing: 0 }}>
                         {[
                           c.proj && "month-end projection",
                           i === 0 && columns.length > 1 && pctMode === "first" && "baseline",
@@ -929,7 +937,7 @@ export function ComparePage({ preset }: Props) {
                               <div style={{
                                 marginTop: 3,
                                 color: t.textFaint,
-                                fontSize: 13,
+                                fontSize: compareText(12),
                                 whiteSpace: "normal",
                                 maxWidth: 360,
                               }}>

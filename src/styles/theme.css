@@ -169,6 +169,20 @@ body {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+/* The compare page's text, controls included, scales with one variable:
+   --compare-text, the table body's size (ComparePage.tsx compareText). Unset
+   it is 14px; the screenshot script (scripts/screenshot_compare.mjs --text)
+   sets it on the root for a shot whose text reads larger against the same
+   table width. --ctl-height is restated because :root resolved it against
+   the site-wide control size. */
+.compare-page {
+  --ctl-font-size: calc(var(--compare-text, 14px) * 12 / 14);
+  --ctl-height: calc(var(--ctl-font-size) * var(--ctl-line-height) + 13px);
+}
+.compare-page .ctl-label {
+  font-size: calc(var(--compare-text, 14px) * 10 / 14);
+}
+
 /* A label wrapping a select with long options (the SBS unit picker): shrinks
    to the row, and lets the select shrink inside it, instead of running past
    the viewport on a narrow screen. */

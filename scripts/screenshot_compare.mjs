@@ -19,6 +19,11 @@
 //   --dsf <n>        device scale factor. Default max(1, 100/zoom), so a
 //                    zoomed-out shot stays as legible as a 1:1 one. --dsf 1
 //                    gives the literal shrunken render instead.
+//   --text <px>      the table body's font size, default 15; every other size
+//                    on the page, its controls included, scales with it
+//                    (--compare-text, see ComparePage.tsx). The site's own
+//                    default is 14. Unlike --zoom, this makes the text larger
+//                    against the same table width.
 //   --theme <t>      dark | light. Default dark.
 //   --scope          show the per-column scope captions (default hidden)
 //   --no-sub         hide sub-category rows (shown by default)
@@ -73,7 +78,7 @@ function normalizeMonth(raw, spec) {
 
 function parseArgs(argv) {
   const opts = {
-    cols: [], zoom: 150, dsf: null, theme: "dark", scope: false, sub: true,
+    cols: [], zoom: 150, dsf: null, text: 15, theme: "dark", scope: false, sub: true,
     pct: "first", full: false, width: 900, out: null, port: 5173,
   };
   const want = (i, name) => {
@@ -85,6 +90,7 @@ function parseArgs(argv) {
     switch (a) {
       case "--zoom": opts.zoom = Number(want(i, a)); i++; break;
       case "--dsf": opts.dsf = Number(want(i, a)); i++; break;
+      case "--text": opts.text = Number(want(i, a)); i++; break;
       case "--theme": opts.theme = want(i, a); i++; break;
       case "--scope": opts.scope = true; break;
       case "--no-sub": opts.sub = false; break;
@@ -176,6 +182,7 @@ async function main() {
   if (!["dark", "light"].includes(opts.theme)) die(`--theme must be dark or light`);
   if (!["first", "prev"].includes(opts.pct)) die(`--pct must be first or prev`);
   if (!Number.isFinite(opts.zoom) || opts.zoom <= 0) die("--zoom must be a positive number");
+  if (!Number.isFinite(opts.text) || opts.text <= 0) die("--text must be a positive number");
 
   const columns = opts.cols.map(parseColumn);
 
@@ -247,6 +254,9 @@ async function main() {
   } catch {
     die("the table never filled in — is data/ holding the DBs for these units?");
   }
+  await page.evaluate((px) => {
+    document.documentElement.style.setProperty("--compare-text", `${px}px`);
+  }, opts.text);
   // Zoom last: it only changes layout, and applying it before the data lands
   // just makes the wait above measure a different layout pass.
   if (opts.zoom !== 100) {
@@ -281,7 +291,7 @@ async function main() {
   const shot = opts.full ? "page" : "table";
   console.log(
     `wrote ${out}\n` +
-    `  ${shot} · ${opts.theme} · zoom ${opts.zoom}% · dsf ${dsf} · ` +
+    `  ${shot} · ${opts.theme} · zoom ${opts.zoom}% · text ${opts.text}px · dsf ${dsf} · ` +
     `${columns.map((c) => `${c.unit} ${c.month}`).join(" vs ")}`,
   );
   if (failed) console.error("note: the page logged an error — check the shot before trusting it");

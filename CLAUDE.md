@@ -216,7 +216,7 @@ npm run test:e2e     # Playwright e2e (uses .env.e2e fixture DBs).
 # a hooksPath somebody has deliberately set elsewhere is left alone.
 
 # Screenshot the compare page on the PRODUCTION DBs in data/ (starts its own
-# dev server; --zoom/--theme/--scope/--full, see the file's header comment):
+# dev server; --text/--zoom/--theme/--scope/--full, see the file's header comment):
 node scripts/screenshot_compare.mjs sbu-alfa:2026-07 sbu-alfa:2026-08
 
 # What CI reported lately — failed steps plus every ingest annotation, grouped
