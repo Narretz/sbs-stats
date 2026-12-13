@@ -36,6 +36,17 @@ test.describe("Homepage custom charts", () => {
     expect(await page.locator('input[placeholder="Chart name"]').count()).toBe(startCount);
   });
 
+  test("a rename reaches the chart's title and the URL", async ({ page }) => {
+    // The charts are memoised and the fetches sit out a rename (HomePage's
+    // fetchCharts): the title must still follow the name.
+    await openHomeWithDefaults(page);
+    const input = page.locator('input[placeholder="Chart name"]').first();
+    await input.fill("Renamed chart");
+    await input.press("Enter");
+    await expect(page.locator(".chart-card").first().locator(".chart-anchor")).toHaveText("Renamed chart");
+    await expect(page).toHaveURL(/Renamed/);
+  });
+
   test("Remove via accept actually removes the chart", async ({ page }) => {
     await openHomeWithDefaults(page);
     const startCount = await page.locator('input[placeholder="Chart name"]').count();

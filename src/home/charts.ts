@@ -131,6 +131,15 @@ export const defaultChartName = (n: number) => `Chart ${n}`;
 let chartUidCounter = 0;
 export const newChartUid = () => `chart-${++chartUidCounter}`;
 
+// What of the chart list the page's data depends on: each chart's grain,
+// window and metrics, and which charts there are. Not a chart's name, y-axis
+// or style — those only change how the fetched series are drawn. HomePage
+// re-fetches when this changes, not on every edit: a rename used to re-run
+// every chart's queries, freezing the name input as it committed.
+export function chartsFetchSignature(charts: ChartConfig[]): string {
+  return charts.map((c) => `${c.uid}|${c.granularity}|${c.window}|${c.metricIds.join(",")}`).join(";");
+}
+
 export function makeDefaultCharts(): ChartConfig[] {
   return DEFAULT_CHART_SPECS.map((c) => ({
     uid: newChartUid(),

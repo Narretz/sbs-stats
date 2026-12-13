@@ -2,7 +2,7 @@ import {
   ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, type DotProps,
 } from "recharts";
 import { noteOutline, styledBar } from "@/components/barShape";
-import { useMemo, type ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import type { DailyDataPoint } from "@/types";
 import { useTheme } from "@/hooks/useTheme";
 import { useStatScope } from "@/hooks/useStatScope";
@@ -163,7 +163,13 @@ function describeMulti({
   };
 }
 
-export function DailyMultiLineChart({
+// Memoised: on the home page every chart's card re-renders when any chart's
+// name, y-axis or style is edited, and a recharts redraw of each is what made
+// typing a chart's name stall. Its props are values plus a series array its
+// callers memoise, so a chart whose own inputs didn't change is skipped.
+export const DailyMultiLineChart = memo(DailyMultiLineChartImpl);
+
+function DailyMultiLineChartImpl({
   title, series, wfull = false, yMode = "linear", cumulative = false, granularity = "daily", style = "line", sourcesByDate, detailByDate,
 }: DailyMultiLineChartProps) {
   const { theme: t } = useTheme();

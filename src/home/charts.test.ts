@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chartsFetchSignature,
   DEFAULT_CHART_SPECS,
   DEFAULT_DAYS,
   decodeChartName,
@@ -260,5 +261,25 @@ describe("parseMetricsLegacy", () => {
     expect(charts).toHaveLength(1);
     expect(charts[0].metricIds).toEqual([DAILY_ID]);
     expect(charts[0].window).toBe(DEFAULT_DAYS);
+  });
+});
+
+describe("chartsFetchSignature", () => {
+  const base = makeDefaultCharts();
+  const sig = chartsFetchSignature(base);
+  const with0 = (patch: Partial<(typeof base)[number]>) =>
+    chartsFetchSignature(base.map((c, i) => (i === 0 ? { ...c, ...patch } : c)));
+
+  it("ignores what only changes how a chart is drawn", () => {
+    expect(with0({ name: "renamed" })).toBe(sig);
+    expect(with0({ yMode: "log" })).toBe(sig);
+    expect(with0({ style: "bar" })).toBe(sig);
+  });
+
+  it("changes with what a chart's data depends on", () => {
+    expect(with0({ granularity: "monthly" })).not.toBe(sig);
+    expect(with0({ window: 7 })).not.toBe(sig);
+    expect(with0({ metricIds: [] })).not.toBe(sig);
+    expect(chartsFetchSignature(base.slice(1))).not.toBe(sig);
   });
 });

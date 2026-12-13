@@ -29,9 +29,10 @@ import { MONTH_OPTIONS, type MonthOption } from "@/utils/monthRange";
 import { WEEK_OPTIONS, type WeekOption, weeklyWindow } from "@/utils/weekRange";
 import { CORRELATION_HELP, correlationText, pairCorrelation, pairsOnChart, type Correlation } from "@/utils/correlation";
 import { STAT_SCOPE_PARAM, useStatScope } from "@/hooks/useStatScope";
+import { useStableBy } from "@/hooks/useStableBy";
 import {
   DEFAULT_CUMULATIVE, DEFAULT_DAYS, DEFAULT_SCOPE, DEFAULT_Y_MODE,
-  defaultChartName, defaultWindowFor, isDefaultCharts, newChartUid,
+  chartsFetchSignature, defaultChartName, defaultWindowFor, isDefaultCharts, newChartUid,
   parseCharts, parseMetricsLegacy, serializeCharts, type ChartConfig,
 } from "@/home/charts";
 import { qualitativeColor } from "@/chartColors";
@@ -139,15 +140,21 @@ export function HomePage({ onGoToSite }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The chart list as the data sees it (chartsFetchSignature): the same object
+  // across a rename, a y-axis or a style change, so the fetches, the global
+  // stats and the per-source gating below don't rerun for an edit that changes
+  // no data. Each fetch used to: a rename froze the name input as it committed.
+  const fetchCharts = useStableBy(charts, chartsFetchSignature(charts));
+
   // Union of all selected metric IDs across charts; drives the per-hook
   // `enabled` flag so unused DBs are never loaded.
   const allMetrics = useMemo(() => {
     const set = new Set<string>();
-    for (const c of charts) for (const id of c.metricIds) set.add(id);
+    for (const c of fetchCharts) for (const id of c.metricIds) set.add(id);
     return Array.from(set)
       .map((id) => findMetric(id))
       .filter((m): m is CombinedMetric => !!m);
-  }, [charts]);
+  }, [fetchCharts]);
 
   const needed = useMemo(() => {
     const s = new Set<MetricSource>();
@@ -226,7 +233,7 @@ export function HomePage({ onGoToSite }: Props) {
   // its specific metric-id selection.
   const chartFetchKeys = useMemo(() => {
     const out: Record<string, { key: string; ids: string }> = {};
-    for (const c of charts) {
+    for (const c of fetchCharts) {
       const ids = [...c.metricIds].sort().join(",");
       out[c.uid] = {
         key: `${c.granularity}|${c.window}|${selectedDate}|${ids}`,
@@ -234,7 +241,7 @@ export function HomePage({ onGoToSite }: Props) {
       };
     }
     return out;
-  }, [charts, selectedDate]);
+  }, [fetchCharts, selectedDate]);
 
   // One fetch per chart. We do not batch across charts because their windows
   // can differ; the per-source `enabled` gating means the hook still loads
@@ -261,7 +268,7 @@ export function HomePage({ onGoToSite }: Props) {
     if (!allSettled) return;
 
     let cancelled = false;
-    const liveUids = new Set(charts.map((c) => c.uid));
+    const liveUids = new Set(fetchCharts.map((c) => c.uid));
 
     // Drop entries for charts that no longer exist so memory doesn't grow.
     const prune = <T,>(prev: Record<string, T>) => {
@@ -276,7 +283,7 @@ export function HomePage({ onGoToSite }: Props) {
     setSeriesByChart(prune);
     setCorrelationsByChart(prune);
 
-    for (const c of charts) {
+    for (const c of fetchCharts) {
       if (c.metricIds.length === 0) {
         latestKeyRef.current[c.uid] = chartFetchKeys[c.uid].key;
         continue;
@@ -353,7 +360,7 @@ export function HomePage({ onGoToSite }: Props) {
       });
     }
     return () => { cancelled = true; };
-  }, [charts, chartFetchKeys, selectedDate, needed, mediazonaNeeded,
+  }, [fetchCharts, chartFetchKeys, selectedDate, needed, mediazonaNeeded,
       sbs.loadState, sbs.queryDaily, sbs.queryMonthly,
       sbsUnits.loadState, sbsUnits.queryMonthly,
       gsua.loadState, gsua.queryDaily, gsua.queryMonthly, gsua.queryDirectionCoverageMonthly, gsuaCoverageDaily,
@@ -375,7 +382,7 @@ export function HomePage({ onGoToSite }: Props) {
   const statsSources = useMemo(() => {
     const s = new Set<MetricSource>();
     if (scope !== "all") return s;
-    for (const c of charts) {
+    for (const c of fetchCharts) {
       if (c.granularity !== "daily") continue;
       for (const id of c.metricIds) {
         const m = findMetric(id);
@@ -383,14 +390,14 @@ export function HomePage({ onGoToSite }: Props) {
       }
     }
     return s;
-  }, [charts, scope]);
+  }, [fetchCharts, scope]);
   // …and of those, whether one is a GSUA coverage metric, whose stats are a
   // read of their own.
-  const coverageStatsWanted = useMemo(() => scope === "all" && charts.some((c) =>
+  const coverageStatsWanted = useMemo(() => scope === "all" && fetchCharts.some((c) =>
     c.granularity === "daily" && c.metricIds.some((id) => {
       const m = findMetric(id);
       return m?.source === "gsua" && isGsuaCoverageKey(m.key);
-    })), [charts, scope]);
+    })), [fetchCharts, scope]);
 
   // Refetch whole-dataset stats whenever the set of sources they're read for
   // grows. The bundle is keyed by source so adding a metric from an
