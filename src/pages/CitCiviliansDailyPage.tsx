@@ -5,6 +5,7 @@ import { CitHeadlineChart, type CitDailyBarRow } from "@/components/CitHeadlineC
 import { CitTerritoryChart } from "@/components/CitTerritoryChart";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
+import { useShareParams } from "@/hooks/useShareParams";
 import { StatScopeToggle } from "@/components/StatScopeToggle";
 import { DateNav } from "@/components/DateNav";
 import { MoreControls } from "@/components/MoreControls";
@@ -66,6 +67,7 @@ export function CitCiviliansDailyPage({ refreshKey }: Props) {
   const dataWindow = useMemo(() => queryDataWindow(), [queryDataWindow]);
 
   const initial = useMemo(() => getUrlParams(), []);
+  useShareParams("days", "date");
   const [days, setDays] = useState<DayOption>(initial.days);
   // Mounted only while on: mounting the strip is what fetches its DB.
   const [showWeather, setShowWeather] = useWeatherStripPref();

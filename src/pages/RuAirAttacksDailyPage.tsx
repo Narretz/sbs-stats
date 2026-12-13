@@ -7,6 +7,7 @@ import { airAttackSourcesByDate, type AirAttackRow } from "@/utils/sources";
 import type { SheetSource } from "@/components/TooltipTable";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
+import { useShareParams } from "@/hooks/useShareParams";
 import { WeekdayMultiSelect } from "@/components/WeekdayMultiSelect";
 import { StatScopeToggle } from "@/components/StatScopeToggle";
 import { DateNav } from "@/components/DateNav";
@@ -80,6 +81,7 @@ export function RuAirAttacksDailyPage({ refreshKey }: Props) {
   const dataWindow = useMemo(() => queryDataWindow(), [queryDataWindow]);
 
   const initial = useMemo(() => getUrlParams(), []);
+  useShareParams("days", "weekdays", "date");
   const [days, setDays] = useState<DayOption>(initial.days);
   // Mounted only while on: mounting the strip is what fetches its DB.
   const [showWeather, setShowWeather] = useWeatherStripPref();

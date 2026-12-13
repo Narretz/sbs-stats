@@ -6,6 +6,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { HourlyLineChart, type TooltipSortMode } from "@/components/HourlyLineChart";
 import { DataWindow } from "@/components/DataWindow";
 import { PageScaffold } from "@/components/PageScaffold";
+import { useShareParams } from "@/hooks/useShareParams";
 import { WeekdayMultiSelect } from "@/components/WeekdayMultiSelect";
 import { StatScopeToggle } from "@/components/StatScopeToggle";
 import { DateNav } from "@/components/DateNav";
@@ -73,6 +74,7 @@ export function SbsHourlyPage({ refreshKey }: HourlyPageProps) {
   const { loadState, error, queryHourly, queryHourlyAll, queryEodSteps, queryDataWindow } = useSbsDatabaseContext();
   const dataWindow = useMemo(() => queryDataWindow(), [queryDataWindow]);
   const initial = useMemo(() => getUrlParams(), []);
+  useShareParams("days", "weekdays", "date", "sort");
   const [days, setDays] = useState<DayOption>(initial.days);
   // Mounted only while on: mounting the strip is what fetches its DB.
   const [showWeather, setShowWeather] = useWeatherStripPref();

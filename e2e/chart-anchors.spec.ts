@@ -97,4 +97,21 @@ test.describe("Chart deep links", () => {
     expect(page.url()).toContain(`#${target}`);
     expect(await scrollY(page)).toBeGreaterThan(0);
   });
+
+  test("the missiles page's charts, bundled rather than in a DB, link and scroll the same", async ({ page }) => {
+    // Its own cards (MissileRangeChart / MissileCombinedChart), not the shared
+    // ones: each needs its id, and .chart-card's scroll-margin to clear the
+    // sticky header.
+    await loadCharts(page, "/?site=ru-missiles-hur&missiles-view=stockpile");
+    const ids = await chartIds(page);
+    expect(ids.length).toBeGreaterThan(3);
+    expect(new Set(ids).size).toBe(ids.length);
+    const target = ids[Math.floor(ids.length / 2)];
+
+    await loadCharts(page, `/?site=ru-missiles-hur&missiles-view=stockpile#${target}`);
+    expect(await scrollY(page)).toBeGreaterThan(0);
+    const box = await page.locator(`#${target}`).boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeLessThanOrEqual(MAX_CLEARANCE);
+  });
 });

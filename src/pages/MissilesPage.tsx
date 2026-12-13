@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { useShareParams } from "@/hooks/useShareParams";
+import { useChartHashScroll } from "@/hooks/useChartHashScroll";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { useTheme } from "@/hooks/useTheme";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { ChartGrid } from "@/components/Layout";
@@ -59,6 +62,11 @@ export function MissilesPage() {
   const pageTitle = siteTitle("ru-missiles-hur");
   useDocumentTitle(pageTitle);
   const initial = useMemo(() => getUrlParams(), []);
+  useShareParams(VIEW_PARAM);
+  // Its data is bundled, so the charts exist on the page's first render and the
+  // browser usually honours the fragment itself; this covers a page chunk that
+  // arrives after the browser has stopped looking.
+  useChartHashScroll(true);
   const [view, setViewState] = useState<View>(initial.view);
   const setView = (v: View) => { setViewState(v); setUrlParams({ [VIEW_PARAM]: v }); };
   // Tracked as the *hidden* set so defaults persist across view switches and any
@@ -255,6 +263,7 @@ export function MissilesPage() {
           {pill<View>("combined", view, setView, "COMBINED")}
           {pill<View>("production", view, setView, "PRODUCTION")}
           {pill<View>("stockpile", view, setView, "STOCKPILE")}
+          <ShareLinkButton />
         </div>
       </div>
 

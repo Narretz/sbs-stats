@@ -61,6 +61,14 @@ against both, so change the rule on one side and both suites say so.
   recharts has sized its containers. The hover "#" affordance is CSS generated
   content, deliberately: as a real element it lands in the title's textContent
   and breaks `getByText(title, { exact: true })`.
+- **Share link**: "Copy link" (`components/ShareLinkButton.tsx`) — last inside
+  a page's Show more (`components/MoreControls.tsx`, whose open state is a
+  localStorage preference), on its own where Show more would hold nothing
+  else, in plain view on the compare and missiles pages — copies the route
+  plus only the params the page on screen reads (`utils/shareLink.ts`). A page knows its
+  params because whatever reads one from the URL registers it while mounted —
+  `useShareParams("days", …)`. **A new URL param needs that call next to its
+  reader**, or share links silently drop it.
 - **SBS sub-units are a refinement of the `sbs` source, not a source of their
   own.** A unit publishes exactly the grouping's counters, so its rows ARE
   `MonthlyRow` and every chart, target label and compare row mapping applies

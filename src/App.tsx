@@ -7,6 +7,7 @@ import { SITE_REGISTRY, type SiteConfig } from "@/sites/registry";
 import { useAppRoute } from "@/hooks/useAppRoute";
 import { RouteProvider } from "@/hooks/RouteContext";
 import { ChartPinProvider } from "@/hooks/ChartPinProvider";
+import { ShareParamsProvider } from "@/hooks/ShareParamsProvider";
 import { ChartSheet } from "@/components/ChartSheet";
 import { SiteHeader, SpecialViewHeader } from "@/components/SiteHeader";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -121,6 +122,7 @@ function AppInner() {
 
   return (
     <RouteProvider value={routeValue}>
+      <ShareParamsProvider>
       <ChartPinProvider>
       <div style={{ minHeight: "100vh", background: t.bg }}>
         {route.kind === "home" && (
@@ -167,6 +169,7 @@ function AppInner() {
         <ChartSheet />
       </div>
       </ChartPinProvider>
+      </ShareParamsProvider>
     </RouteProvider>
   );
 }

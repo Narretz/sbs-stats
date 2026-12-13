@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useShareParams } from "@/hooks/useShareParams";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
 import {
   useRubikonDatabaseContext,
   useSbsDatabaseContext,
@@ -310,6 +312,7 @@ export function ComparePage({ preset }: Props) {
     [unitName],
   );
 
+  useShareParams("cols", "pct", "scope", "sub");
   const [pctMode, setPctMode] = useState<PctMode>(() => (readParam("pct") === "prev" ? "prev" : "first"));
   const [showScope, setShowScope] = useState(() => readParam("scope") === "1");
   // Sub-categories are shown by default; only the opt-out is written to the URL.
@@ -772,6 +775,8 @@ export function ComparePage({ preset }: Props) {
           />
           Sub-categories
         </label>
+
+        <ShareLinkButton />
       </div>
 
       {loading && !sbsRows.length && !sbuRows.length && !rubikonRows.length && (

@@ -8,6 +8,7 @@ import { MoreControls } from "@/components/MoreControls";
 import { StatScopeToggle } from "@/components/StatScopeToggle";
 import { MonthWindowControls } from "@/components/MonthWindowControls";
 import { PageScaffold } from "@/components/PageScaffold";
+import { useShareParams } from "@/hooks/useShareParams";
 import { noDaysMonth, padTrailingMonthly } from "@/utils/padTrailing";
 import { CheckboxMultiSelect } from "@/components/CheckboxMultiSelect";
 import { DailyMultiLineChart, type LineSeries } from "@/components/DailyMultiLineChart";
@@ -52,6 +53,7 @@ export function GsuaMonthlyPage({ refreshKey }: Props) {
   const [selectedDirections, setSelectedDirections] = useState<string[]>(
     () => parseDirectionsParam(new URLSearchParams(window.location.search).get("direction")),
   );
+  useShareParams("direction");
   const updateDirections = (dirs: string[]) => {
     setSelectedDirections(dirs);
     setDirectionParam(dirs);

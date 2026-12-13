@@ -117,7 +117,7 @@ test.describe("Controls row visibility", () => {
     expect(c.scope).toBe(1);
   });
 
-  test("secondary controls sit behind Show more, and the URL remembers it", async ({ page }) => {
+  test("secondary controls sit behind Show more, remembered across reloads and pages", async ({ page }) => {
     // Collapsed by default: the window's length and end stay, its start, the
     // weekday filter and the scope go.
     await page.goto("/?site=sbs&page=daily");
@@ -128,16 +128,21 @@ test.describe("Controls row visibility", () => {
     await expect(page.getByTestId(SCOPE)).toHaveCount(0);
 
     await page.getByTestId("more-controls").click();
-    await expect(page).toHaveURL(/[?&]more=1(&|$)/);
     await expect(page.getByTestId("window-start")).toBeVisible();
     await expect(page.getByTestId(SCOPE)).toBeVisible();
+    // A preference (localStorage), not part of the view: the URL stays as it was.
+    await expect(page).not.toHaveURL(/[?&]more=/);
 
     await page.reload();
     await page.waitForSelector(".recharts-surface");
     await expect(page.getByTestId(SCOPE)).toBeVisible();
+    // …and another page opens the same way.
+    await page.getByTestId("nav-hourly").click();
+    await expect(page.getByTestId("more-controls")).toHaveAttribute("aria-expanded", "true");
 
     await page.getByTestId("more-controls").click();
-    await expect(page).not.toHaveURL(/[?&]more=/);
+    await page.getByTestId("nav-daily").click();
+    await page.waitForSelector(".recharts-surface");
     await expect(page.getByTestId(SCOPE)).toHaveCount(0);
   });
 });

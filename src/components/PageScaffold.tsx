@@ -6,6 +6,7 @@ import { ChartGrid, LoadingScreen, ErrorScreen } from "@/components/Layout";
 import { FONTS } from "@/theme";
 import type { LoadState } from "@/types";
 import { RankingContext } from "@/hooks/useRanking";
+import { MoreControls } from "@/components/MoreControls";
 import type { Ranking } from "@/utils/barOrder";
 
 interface PageScaffoldProps {
@@ -19,8 +20,8 @@ interface PageScaffoldProps {
   // flex column with an 8px gap. Preserves each page's existing spacing.
   headerVariant?: "block" | "stack";
 
-  // Sticky controls row. Omitted → the row isn't rendered at all (the monthly
-  // pages when their dataset is too short for a time window to mean
+  // Sticky controls row. Omitted → the row holds only the share link (the
+  // monthly pages when their dataset is too short for a time window to mean
   // anything). Only rendered once `hasData`.
   controls?: ReactNode;
   // A second line of the controls row, under the generic window/scope
@@ -92,9 +93,11 @@ export function PageScaffold({
           is nothing for a day-range / month-range / scope control to act on, so
           showing them over the loading screen offers choices that do nothing.
           Also keeps them off the error screen. */}
-      {ready && (controls !== undefined || filters !== undefined) && (
+      {ready && (
         <div className="page-controls-sticky" style={CONTROLS_STICKY}>
-          {controls !== undefined && <div className="page-controls-row" style={CONTROLS_ROW}>{controls}</div>}
+          <div className="page-controls-row" style={CONTROLS_ROW}>
+            {controls ?? <MoreControls />}
+          </div>
           {filters !== undefined && <div className="page-controls-row" style={CONTROLS_ROW}>{filters}</div>}
         </div>
       )}

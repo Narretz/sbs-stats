@@ -6,6 +6,7 @@ import { DataWindow } from "@/components/DataWindow";
 import { RoleCompositionChart } from "@/components/RoleCompositionChart";
 import { DocumentedVsEstimatedChart } from "@/components/DocumentedVsEstimatedChart";
 import { PageScaffold } from "@/components/PageScaffold";
+import { MoreControls } from "@/components/MoreControls";
 import { MonthWindowControls } from "@/components/MonthWindowControls";
 import { useMonthlyMonthRange } from "@/hooks/useMonthlyMonthRange";
 import { mediazonaWindow, unionSpan } from "@/utils/mediazonaWindow";
@@ -80,6 +81,7 @@ export function MediazonaMonthlyPage({ refreshKey }: Props) {
           {/* Live is the latest month either series has, not the calendar's:
               both are published with a lag. */}
           <MonthWindowControls yr={yr} min={span.first} max={span.last} />
+          <MoreControls />
         </>
       )}
       loadState={loadState}

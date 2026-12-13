@@ -9,6 +9,7 @@ import type { MissileSeries, MissilePoint } from "@/data/missiles";
 import { BoundDot } from "./MissileRangeChart";
 import { fmtAsOf, fmtValue } from "./missileFormat";
 import { usePinnedChart } from "@/components/usePinnedChart";
+import { chartAnchor } from "@/utils/chartAnchor";
 import type { TooltipDescriptor } from "@/components/TooltipTable";
 
 const MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -105,6 +106,9 @@ export function MissileCombinedChart({ stock, prod, label, swatch, timeDomain, t
     [rows, floor],
   );
 
+  // The type's name: the same in every view, which is fine — the view is in
+  // the URL (missiles-view=) and only one is on screen.
+  const anchor = chartAnchor(label);
   const pin = usePinnedChart({
     chartId: `missile-combined-${label}`,
     title: label,
@@ -119,7 +123,7 @@ export function MissileCombinedChart({ stock, prod, label, swatch, timeDomain, t
   });
 
   return (
-    <div className="daily-card" {...pin.cardProps} style={{
+    <div className="daily-card chart-card" id={anchor || undefined} {...pin.cardProps} style={{
       background: t.surface, border: `1px solid ${t.surfaceBorder}`, borderRadius: 8,
       padding: "18px 16px 12px", animation: "fadeIn 0.3s ease both",
       boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
@@ -135,7 +139,7 @@ export function MissileCombinedChart({ stock, prod, label, swatch, timeDomain, t
             background: swatch, border: `1px solid ${swatch}`,
           }} />
         )}
-        {label}
+        {anchor ? <a href={`#${anchor}`} className="chart-anchor" style={{ color: "inherit", textDecoration: "none" }} title="Link to this chart">{label}</a> : label}
       </div>
       <div style={{ fontFamily: FONTS.mono, fontSize: 10, color: t.textFaint, marginBottom: 8 }}>
         log · ▬ stockpile ({nStock}) · ┄ production/mo ({nProd})

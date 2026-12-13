@@ -11,6 +11,7 @@ import { MoreControls } from "@/components/MoreControls";
 import { StatScopeToggle } from "@/components/StatScopeToggle";
 import { MonthWindowControls } from "@/components/MonthWindowControls";
 import { PageScaffold } from "@/components/PageScaffold";
+import { useShareParams } from "@/hooks/useShareParams";
 import { buildMetrics, SECOND_HALVES, targetPairLabel } from "@/utils/metrics";
 import { chartAnchor } from "@/utils/chartAnchor";
 import { padTrailingMonthly } from "@/utils/padTrailing";
@@ -48,6 +49,7 @@ export function SbsMonthlyPage({ refreshKey }: MonthlyPageProps) {
   const units = useSbsUnitsDatabaseContext();
 
   const [unit, setUnit] = useState<string>(readUnitFromUrl);
+  useShareParams("unit");
   const isAll = unit === SBS_UNIT_ALL;
 
   const unitList = useMemo(

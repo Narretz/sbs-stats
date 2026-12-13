@@ -10,6 +10,7 @@ import {
 } from "@/utils/monthRange";
 import { resolvedEndMonth } from "@/utils/padTrailing";
 import type { BarOrder } from "@/utils/barOrder";
+import { useShareParams } from "@/hooks/useShareParams";
 
 // Shared state + URL sync for the monthly time-window picker. Pages call this
 // hook to get the picker props plus a `slice` helper, and render
@@ -76,6 +77,7 @@ export function useMonthlyMonthRange(
   const [endState, setEndState] = useState<string>(() =>
     parseEndMonthParam(new URLSearchParams(window.location.search).get("end-month"))
   );
+  useShareParams("months", "end-month");
   const hidden = span.count <= 12;
   const liveMonth = resolvedEndMonth(tz);
   // Hidden with the range picker, so it goes with it too.

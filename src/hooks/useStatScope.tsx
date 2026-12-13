@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { useShareParams } from "@/hooks/useShareParams";
 
 // Whether the chart MAX/MED reference lines are computed over the whole dataset
 // ("all") or only the currently-visible window of points ("window"). A global
@@ -14,7 +15,9 @@ export interface StatScopeValue {
 // Fast-Refresh-clean; the provider lives in StatScopeProvider.tsx.
 export const StatScopeContext = createContext<StatScopeValue>({ scope: "all", setScope: () => {} });
 
+// Reading the scope is what makes base= one of the page's params (useShareParams).
 export function useStatScope() {
+  useShareParams(STAT_SCOPE_PARAM);
   return useContext(StatScopeContext);
 }
 

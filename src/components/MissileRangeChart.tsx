@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useTheme } from "@/hooks/useTheme";
 import { FONTS, type Theme } from "@/theme";
 import { usePinnedChart } from "@/components/usePinnedChart";
+import { chartAnchor } from "@/utils/chartAnchor";
 import type { TooltipDescriptor } from "@/components/TooltipTable";
 import { chartColors } from "@/chartColors";
 import type { MissileSeries, MissilePoint } from "@/data/missiles";
@@ -95,6 +96,9 @@ export function MissileRangeChart({ series, unit, timeDomain, ticks, yMax, swatc
   const domainMax = yMax ?? ownMax;
   const single = series.points.length < 2;
 
+  // The type's name: the same in every view, which is fine — the view is in
+  // the URL (missiles-view=) and only one is on screen.
+  const anchor = chartAnchor(series.label);
   const pin = usePinnedChart({
     chartId: `missile-range-${series.label}`,
     title: series.label,
@@ -108,7 +112,7 @@ export function MissileRangeChart({ series, unit, timeDomain, ticks, yMax, swatc
   });
 
   return (
-    <div className="daily-card" {...pin.cardProps} style={{
+    <div className="daily-card chart-card" id={anchor || undefined} {...pin.cardProps} style={{
       background: t.surface, border: `1px solid ${t.surfaceBorder}`, borderRadius: 8,
       padding: "18px 16px 12px", animation: "fadeIn 0.3s ease both",
       boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
@@ -124,7 +128,7 @@ export function MissileRangeChart({ series, unit, timeDomain, ticks, yMax, swatc
             background: swatch, border: `1px solid ${swatch}`,
           }} />
         )}
-        {series.label}
+        {anchor ? <a href={`#${anchor}`} className="chart-anchor" style={{ color: "inherit", textDecoration: "none" }} title="Link to this chart">{series.label}</a> : series.label}
       </div>
       <div style={{ fontFamily: FONTS.mono, fontSize: 10, color: t.textFaint, marginBottom: 8 }}>
         {series.combined ? "reported combined · " : ""}{series.points.length} report{series.points.length === 1 ? "" : "s"}

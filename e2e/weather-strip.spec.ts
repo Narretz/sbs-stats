@@ -42,7 +42,8 @@ test.describe("weather strip toggle", () => {
     await page.goto("/?site=sbs&page=daily&days=7");
     await expect(strip(page).getByRole("grid")).toBeVisible();
 
-    await page.getByTestId("more-controls").click();
+    // Show more, opened on the hourly page, is remembered too.
+    await expect(page.getByTestId("more-controls")).toHaveAttribute("aria-expanded", "true");
     await page.getByTestId("weather-toggle").uncheck();
     await expect(strip(page)).toHaveCount(0);
     await page.reload();
