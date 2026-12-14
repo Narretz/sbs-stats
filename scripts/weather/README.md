@@ -33,7 +33,7 @@ python3 scripts/weather/report.py --input raw.json         # …re-render it off
 Stdlib only, no key. One HTTP request covers every sector, because Open-Meteo
 takes comma-separated coordinates. Its free tier is non-commercial, allows
 10,000 calls a day and requires attribution, which the strips carry. A run
-costs about 30 of those calls: past 10 fields a location counts double, and
+costs about 25 of those calls (12 sectors × 2): past 10 fields a location counts double, and
 the cloud levels take it there.
 
 ## Where the numbers come from
