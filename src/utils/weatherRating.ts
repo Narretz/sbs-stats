@@ -70,10 +70,7 @@ export function droneHour(h: WeatherHour): HourRating {
 
   // In fog the ceiling is the ground, and "fog" already says so.
   const base = h.cloud_base;
-  if (base != null && !isFog) {
-    if (base < D.cloud_base_severe) add(SEVERE, "low cloud");
-    else if (base < D.cloud_base_degraded) add(DEGRADED, "low cloud");
-  }
+  if (base != null && !isFog && base < D.cloud_base_severe) add(SEVERE, "low cloud");
 
   const temp = h.temperature_2m;
   if (temp != null) {

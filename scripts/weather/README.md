@@ -134,13 +134,15 @@ thumb and deliberately easy to change.
   - **One scale for hours and days: `ok` / `limited` / `severe`.** Each hour
     is graded on wind and gusts, rain, snow, fog or mist, low cloud,
     thunderstorms, icing and deep cold.
-  - **Low cloud** reads the cloud base: limited under 600 m, severe under
-    300 m, and not counted in fog, which already says it. Recon and relay
-    drones work from a few hundred metres up, and under a low deck they come
-    down or fly blind in it. The lines are **provisional**: on the weak SBS
-    days of 2026-12 the share of hours under them tracked SBS's output
-    (r ≈ −0.83 over 13 days) better than the other rules (−0.60). They are to
-    be re-set on the year's backfill.
+  - **Low cloud** reads the cloud base: severe under 300 m, and not counted
+    in fog, which already says it. Recon and relay drones work from a few
+    hundred metres up, and under a low deck they come down or fly blind in
+    it. Set on the SBS record (2025-10-26 … 2026-12-13), it is a small gain:
+    the correlation of a day's bad-hour share with SBS's output (against its
+    rolling median) goes from −0.52 to −0.54, and in Nov–Mar from −0.65 to
+    −0.68. A limited band up to 600 m made it worse (−0.48), so there is none.
+    Most low cloud comes with rain, snow or mist, which the rule already
+    counts.
   - Icing needs liquid water: near-freezing drizzle or rain, or fog at
     −2 °C or colder, not dry snow. Shallow fog just above freezing doesn't
     count (the air a drone flies in is usually warmer than the 2 m reading).

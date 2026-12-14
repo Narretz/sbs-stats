@@ -12,7 +12,6 @@
     "vis_severe": 1000.0,
     "vis_degraded": 4000.0,
     "cloud_base_severe": 300.0,
-    "cloud_base_degraded": 600.0,
     "cold_degraded": -15.0,
     "cold_severe": -25.0,
     "icing_temp": [-6.0, 1.0],

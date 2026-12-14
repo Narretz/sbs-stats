@@ -64,11 +64,12 @@ VIS_DEGRADED = _D["vis_degraded"]
 # must come down — shorter sight lines, shorter radio range, closer to the
 # guns — or fly blind in cloud, which below freezing is supercooled and ices
 # them. The base is openmeteo.cloud_base (≥60 % cover on the pressure levels),
-# the method of ukraine-map's weather layer. PROVISIONAL: set on the weak SBS
-# days of Dec 2026, where the share of hours under these lines tracked SBS's
-# output better than the other rules did; to be re-set on the year's backfill.
+# the method of ukraine-map's weather layer. One line, severe below it, set
+# on the SBS record 2025-10-26 … 2026-12-13: it improved how the day's share
+# of bad hours tracks SBS's output (r −0.52 → −0.54; Nov–Mar −0.65 → −0.68).
+# A limited band up to 600 m made it worse (−0.48): a deck that high mostly
+# comes with the rain, snow or mist already counted, or with nothing at all.
 CLOUD_BASE_SEVERE = _D["cloud_base_severe"]       # m above ground
-CLOUD_BASE_DEGRADED = _D["cloud_base_degraded"]
 # LiPo capacity falls off hard below freezing.
 COLD_DEGRADED = _D["cold_degraded"]       # °C air temperature
 COLD_SEVERE = _D["cold_severe"]
@@ -161,11 +162,8 @@ def drone_hour(h: dict) -> tuple[int, list[tuple[int, str]]]:
 
     # In fog the ceiling is the ground, and "fog" already says so.
     base = _v(h, "cloud_base")
-    if base is not None and not foggy:
-        if base < CLOUD_BASE_SEVERE:
-            add(SEVERE, "low cloud")
-        elif base < CLOUD_BASE_DEGRADED:
-            add(DEGRADED, "low cloud")
+    if base is not None and not foggy and base < CLOUD_BASE_SEVERE:
+        add(SEVERE, "low cloud")
 
     temp = _v(h, "temperature_2m")
     if temp is not None:

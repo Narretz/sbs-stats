@@ -358,22 +358,9 @@
       "reasons": []
     },
     {
-      "name": "cloud base just under the limited line",
+      "name": "cloud base at the severe line",
       "hour": {
-        "cloud_base": 590.0
-      },
-      "level": 1,
-      "reasons": [
-        [
-          1,
-          "low cloud"
-        ]
-      ]
-    },
-    {
-      "name": "cloud base at the limited line",
-      "hour": {
-        "cloud_base": 600.0
+        "cloud_base": 300.0
       },
       "level": 0,
       "reasons": []
@@ -381,7 +368,7 @@
     {
       "name": "cloud base under the severe line",
       "hour": {
-        "cloud_base": 250.0
+        "cloud_base": 290.0
       },
       "level": 2,
       "reasons": [
@@ -428,6 +415,14 @@
       "name": "no ceiling below 3 km",
       "hour": {
         "cloud_base": null
+      },
+      "level": 0,
+      "reasons": []
+    },
+    {
+      "name": "a deck at 500 m is not counted",
+      "hour": {
+        "cloud_base": 500.0
       },
       "level": 0,
       "reasons": []
