@@ -60,6 +60,19 @@ def test_drone_hour_shared_cases(case):
     assert (level, [[lv, r] for lv, r in reasons]) == (case["level"], case["reasons"])
 
 
+@pytest.mark.parametrize("case", CASES["day_cases"], ids=lambda c: c["name"])
+def test_drone_day_shared_cases(case):
+    def at(t):
+        if t.hour in case["severe"]:
+            return {"visibility": 300.0, "weather_code": 45}
+        if t.hour in case["limited"]:
+            return {"visibility": 2000.0}
+        return {}
+    s = assess.summarise_day(series(D, 1, at), D)
+    assert s.drone_rating == case["rating"]
+    assert s.drone_severe_hours == len(case["severe"])
+
+
 def test_drone_hour_ignores_the_ground_fields():
     # The app's copy carries only the fields the drone rating reads; the extra
     # ones the CLI fetches must not change the answer.
@@ -94,13 +107,14 @@ def test_exposure():
 D = date(2026, 10, 10)
 
 
-def test_day_with_morning_fog_is_severe_with_a_cover_window():
-    fog = lambda t: {"visibility": 300.0, "weather_code": 45} if t.date() == D and 4 <= t.hour < 10 else {}
+def test_day_with_fog_to_midday_is_severe_with_a_cover_window():
+    fog = lambda t: {"visibility": 300.0, "weather_code": 45} if t.date() == D and 8 <= t.hour < 14 else {}
     s = assess.summarise_day(series(D - timedelta(days=2), 3, fog), D)
     assert s.drone_severe_hours == 6
+    assert s.drone_severe_weight == pytest.approx(7.23)
     assert s.drone_rating == "severe"
     assert s.fog_hours == 6
-    assert [(w.start, w.end, w.reasons) for w in s.cover_windows] == [(4, 10, ["fog"])]
+    assert [(w.start, w.end, w.reasons) for w in s.cover_windows] == [(8, 14, ["fog"])]
     assert s.bad
 
 
@@ -171,7 +185,8 @@ def test_find_sectors():
 
 
 def test_cli_renders_saved_payload(tmp_path, capsys):
-    fog = lambda t: {"visibility": 300.0, "weather_code": 45} if t.date() == D and t.hour < 8 else {}
+    # 00–10h: night hours weigh less, and these eleven still make a severe day.
+    fog = lambda t: {"visibility": 300.0, "weather_code": 45} if t.date() == D and t.hour < 11 else {}
     rows = [series(D - timedelta(days=2), 4, fog if i == 1 else None) for i in range(len(SECTORS))]
     path = tmp_path / "raw.json"
     path.write_text(json.dumps(payload(rows)))
@@ -180,7 +195,7 @@ def test_cli_renders_saved_payload(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "1/12 sectors with bad weather" in out
     assert f"* {SECTORS[1].key}" in out
-    assert "00–08h fog" in out
+    assert "00–11h fog" in out
 
     assert report.main(["--input", str(path), "--now", "2026-10-10T14:00", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
@@ -196,7 +211,7 @@ def test_one_hour_lull_does_not_split_a_window():
 
 
 def test_save_then_input_one_sector(tmp_path, capsys, monkeypatch):
-    fog = lambda t: {"visibility": 300.0} if t.date() == D and t.hour < 8 else {}
+    fog = lambda t: {"visibility": 300.0} if t.date() == D and t.hour < 11 else {}
     rows = [series(D - timedelta(days=2), 4, fog if i == 7 else None) for i in range(len(SECTORS))]
     monkeypatch.setattr(report, "fetch", lambda url: payload(rows))
     path = tmp_path / "saved.json"
@@ -233,8 +248,13 @@ def test_real_open_meteo_response(capsys):
     today, tomorrow = data["Pokrovsk"]["days"]
     assert today["hindcast_hours"] == 20   # 00:00–19:00 are before 19:05
     assert tomorrow["hindcast_hours"] == 0
-    assert tomorrow["drones"]["rating"] == "severe"
-    assert tomorrow["drones"]["reasons"]["fog"] >= 6
+    # Eight hours of fog, 01–08, but night and early-morning hours: they weigh
+    # 5.5 (day_hour_weights), under the day's line of 6. The hours stay severe
+    # and the drone-denied window stands; the day as a whole is ok.
+    assert tomorrow["drones"]["severe_hours"] == 8
+    assert tomorrow["drones"]["severe_weighted"] == pytest.approx(5.5)
+    assert tomorrow["drones"]["rating"] == "ok"
+    assert tomorrow["cover_windows"] == [{"start": 1, "end": 9, "reasons": ["fog"]}]
     assert data["Orikhiv"]["days"][1]["drones"]["rating"] == "ok"
 
 

@@ -149,6 +149,17 @@ thumb and deliberately easy to change.
   - A day takes the same three words from counting its hours: **severe**
     with ≥6 severe hours, **limited** with ≥6 hours limited or worse, **ok**
     otherwise. The CLI prints them as OK / LIMITED / SEVERE.
+  - The hours are **weighted by time of day** (`day_hour_weights`), by what
+    SBS's hits in that hour are on an average day: ~0.6 at night, ~1.5 mid
+    afternoon, a mean of 1. Six severe night hours alone don't make a severe
+    day, and five in the afternoon do. Night isn't discounted to nothing,
+    because a third of SBS's hits come between 18:00 and 06:00. The profile
+    barely changes with the month, so one set serves the year. 00:00 and
+    23:00 are smoothed to their mean, because SBS's day resets and catches up
+    there. It tracks SBS's daily output a little better than counting every
+    hour alike (r −0.51 → −0.54 for the number of severe directions) and than
+    a flat night discount. The hourly cells and the drone-denied windows are
+    unweighted.
   - Larger fixed-wing UAVs (Orlan, Lancet, long-range one-way drones) tolerate
     more of all of this.
 - **Ground** (CLI only): off-road going plus troop exposure, judged per day.

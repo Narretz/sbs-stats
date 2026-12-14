@@ -92,6 +92,18 @@ THUNDER_CODES = set(_D["thunder_codes"])
 # to plan an operation around, not just wait out.
 DAY_SEVERE_HOURS = _D["day_severe_hours"]
 DAY_LIMITED_HOURS = _D["day_limited_hours"]
+# …counted in weighted hours: an hour weighs what SBS's hits in it do on an
+# average day (its hourly record 2025-10-26 … 2026-12-13, scaled to a mean of
+# 1), so a night hour counts ~0.6 and a mid-afternoon one ~1.5. Night isn't
+# discounted to nothing: drones fly then too, a third of the day's hits are
+# 18–06. The profile hardly changes with the month, so one set serves the
+# year. 00:00 and 23:00 are smoothed to their mean (0.35 and 1.22 as
+# recorded: the day's figures reset and catch up there, a reporting rhythm,
+# not the war's). Against SBS's daily output this tracked a little better
+# than counting every hour alike (r −0.51 → −0.54 for the number of severe
+# directions) and than a flat night discount (−0.52/−0.53).
+DAY_HOUR_WEIGHTS = tuple(_D["day_hour_weights"])
+assert len(DAY_HOUR_WEIGHTS) == 24
 # A drone-limited run has to last this long to count as a window for movement,
 # and a lull this short inside one doesn't break it (gusts come and go).
 COVER_MIN_HOURS = _D["cover_min_hours"]
@@ -239,6 +251,9 @@ class DaySummary:
     snow_depth: float | None = None
     drone_severe_hours: int = 0
     drone_degraded_hours: int = 0
+    # The same, weighted by hour of day (DAY_HOUR_WEIGHTS): what the rating reads.
+    drone_severe_weight: float = 0.0
+    drone_limited_weight: float = 0.0   # limited or worse
     drone_reasons: Counter = field(default_factory=Counter)
     cover_windows: list[Window] = field(default_factory=list)
     going: str = ""
@@ -248,9 +263,9 @@ class DaySummary:
 
     @property
     def drone_rating(self) -> str:
-        if self.drone_severe_hours >= DAY_SEVERE_HOURS:
+        if self.drone_severe_weight >= DAY_SEVERE_HOURS:
             return "severe"
-        if self.drone_severe_hours + self.drone_degraded_hours >= DAY_LIMITED_HOURS:
+        if self.drone_limited_weight >= DAY_LIMITED_HOURS:
             return "limited"
         return "ok"
 
@@ -277,6 +292,8 @@ class DaySummary:
                 "rating": self.drone_rating,
                 "severe_hours": self.drone_severe_hours,
                 "degraded_hours": self.drone_degraded_hours,
+                "severe_weighted": round(self.drone_severe_weight, 2),
+                "limited_weighted": round(self.drone_limited_weight, 2),
                 "reasons": dict(self.drone_reasons.most_common()),
             },
             "cover_windows": [{"start": w.start, "end": w.end, "reasons": w.reasons}
@@ -355,11 +372,15 @@ def summarise_day(hourly: list[dict], day: date, now: datetime | None = None) ->
     levels = []
     for h in rows:
         level, reasons = drone_hour(h)
-        levels.append((_hour_time(h).hour, level, reasons))
+        hour = _hour_time(h).hour
+        levels.append((hour, level, reasons))
         if level == SEVERE:
             s.drone_severe_hours += 1
+            s.drone_severe_weight += DAY_HOUR_WEIGHTS[hour]
         elif level == DEGRADED:
             s.drone_degraded_hours += 1
+        if level >= DEGRADED:
+            s.drone_limited_weight += DAY_HOUR_WEIGHTS[hour]
         s.drone_reasons.update({r for _, r in reasons})
         if any(r == "fog" for lv, r in reasons):
             s.fog_hours += 1

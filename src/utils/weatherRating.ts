@@ -91,10 +91,14 @@ export function droneHour(h: WeatherHour): HourRating {
 export type DayRating = "ok" | "limited" | "severe";
 
 /** severe with ≥ day_severe_hours severe hours, limited with
- *  ≥ day_limited_hours limited-or-worse ones, ok otherwise. */
-export function droneDay(levels: Level[]): DayRating {
-  const severe = levels.filter((l) => l === SEVERE).length;
-  const limited = levels.filter((l) => l >= DEGRADED).length;
+ *  ≥ day_limited_hours limited-or-worse ones, ok otherwise — counted in hours
+ *  weighted by hour of day (day_hour_weights: a night hour ~0.6, a
+ *  mid-afternoon one ~1.5; the reasoning is in assess.py). */
+export function droneDay(hours: { hour: number; level: Level }[]): DayRating {
+  const weight = (keep: (l: Level) => boolean) =>
+    hours.reduce((sum, { hour, level }) => sum + (keep(level) ? D.day_hour_weights[hour] : 0), 0);
+  const severe = weight((l) => l === SEVERE);
+  const limited = weight((l) => l >= DEGRADED);
   if (severe >= D.day_severe_hours) return "severe";
   if (limited >= D.day_limited_hours) return "limited";
   return "ok";

@@ -171,7 +171,7 @@ def render_hourly(sec: Sector, hourly: list[dict], days: list[date], now: dateti
 
 HEADER = """FRONTLINE WEATHER · Open-Meteo (best-match model mix) · {stamp} Kyiv
 Model data, not station observations. Drone/ground effects are heuristics — see scripts/weather/assess.py.
-* = bad-weather day (drones SEVERE, mud, or extreme cold). DRONES: OK / LIMITED / SEVERE (a day: ≥6 severe hours = SEVERE, ≥6 limited = LIMITED). PRECIP mm (* incl. snow) · WIND/GUST m/s · BASE = lowest cloud base, – = none below ~3 km · WET72 = rain mm over 72 h
+* = bad-weather day (drones SEVERE, mud, or extreme cold). DRONES: OK / LIMITED / SEVERE (a day: ≥6 severe hours = SEVERE, ≥6 limited = LIMITED, a night hour counting ~0.6, an afternoon one ~1.5). PRECIP mm (* incl. snow) · WIND/GUST m/s · BASE = lowest cloud base, – = none below ~3 km · WET72 = rain mm over 72 h
 """
 
 

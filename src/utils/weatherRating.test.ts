@@ -15,18 +15,18 @@ describe("droneHour — shared cases", () => {
   }
 });
 
-describe("droneDay", () => {
-  const day = (severe: number, degraded: number): Level[] =>
-    [...Array(severe).fill(SEVERE), ...Array(degraded).fill(DEGRADED), ...Array(24 - severe - degraded).fill(OK)];
-
-  it("is severe from six severe hours", () => {
-    expect(droneDay(day(6, 0))).toBe("severe");
-    expect(droneDay(day(5, 0))).toBe("ok");
-  });
-  it("is limited from six limited hours, severe counting too", () => {
-    expect(droneDay(day(5, 1))).toBe("limited");
-    expect(droneDay(day(0, 6))).toBe("limited");
-    expect(droneDay(day(0, 5))).toBe("ok");
+// The day rating, pinned by the same file: hours weighted by time of day.
+describe("droneDay — shared cases", () => {
+  for (const c of cases.day_cases) {
+    it(c.name, () => {
+      const level = (hour: number): Level =>
+        c.severe.includes(hour) ? SEVERE : c.limited.includes(hour) ? DEGRADED : OK;
+      expect(droneDay(Array.from({ length: 24 }, (_, hour) => ({ hour, level: level(hour) })))).toBe(c.rating);
+    });
+  }
+  it("rates the hours it has: a day cut short counts only those", () => {
+    expect(droneDay([10, 11, 12, 13, 14, 15].map((hour) => ({ hour, level: SEVERE as Level })))).toBe("severe");
+    expect(droneDay([])).toBe("ok");
   });
 });
 
