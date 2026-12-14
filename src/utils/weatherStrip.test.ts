@@ -6,7 +6,7 @@ import {
 
 const CALM = {
   temperature_2m: 10, precipitation: 0, snowfall: 0, weather_code: 1,
-  visibility: 24000, wind_speed_10m: 3, wind_gusts_10m: 6,
+  visibility: 24000, wind_speed_10m: 3, wind_gusts_10m: 6, cloud_base: null,
 };
 const sectors = [
   { id: 1, key: "Kupiansk", near: "Kupiansk" },
@@ -84,8 +84,19 @@ describe("descriptors", () => {
       ["Snowfall", "0.0 cm"],
       ["Wind / gusts", "3 / 6 m/s"],
       ["Visibility", "<0.1 km"],
+      ["Cloud base", "–"],
     ]);
     expect(d.rows[0].color).toBe("L2");
+  });
+
+  it("a low-cloud hour: the reason, the base on the card and in the sheet", () => {
+    const low = buildHourlyStrip(sectors, day(1, "2026-12-08", (h) => (h === 9 ? { cloud_base: 240 } : { cloud_base: 1800 })));
+    const d = hourCellDescriptor("Kupiansk", "2026-12-08", low.rows[0].cells[9], colors);
+    expect(d.rows.find((r) => r.label === "Drones")?.value).toBe("severe — low cloud");
+    expect(d.rows.find((r) => r.label === "Cloud base")?.value).toBe("240 m");
+    const col = hourColumnDescriptor(low, "2026-12-08", 9, colors);
+    expect(col.rows[0].extra?.[col.extraColumns!.indexOf("Base m")]).toBe("240");
+    expect(summariseDay(day(1, "2026-12-08", (h) => ({ cloud_base: h === 9 ? 240 : null })))?.baseMin).toBe(240);
   });
 
   it("an hour column: every direction, for the sheet", () => {

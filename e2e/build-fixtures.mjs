@@ -512,7 +512,8 @@ function buildCitCivilians(SQL) {
 // Built like CI builds weather.app.db: rows into the authoritative schema, then
 // scripts/weather/app_db.sql — so the app copy's SQL is exercised too. Two
 // sectors. On WEATHER_DAY (settled) Pokrovsk is fogged in for the six hours
-// FOG_HOURS — a severe day — and Kupiansk is clear. Today runs to 11:00 as
+// FOG_HOURS — daytime hours, which weigh enough for a severe day (six night
+// hours wouldn't: day_hour_weights) — and Kupiansk is clear. Today runs to 11:00 as
 // hindcast, the rest is forecast; tomorrow is forecast too (see
 // WEATHER_FORECAST_DAY). WEATHER_EMPTY_DAY has no rows at all.
 export const WEATHER_DAY = dayISO(-2);
@@ -520,7 +521,7 @@ export const WEATHER_EMPTY_DAY = dayISO(-6);
 // Tomorrow, forecast only: Pokrovsk fogged in all day — a severe day the
 // daily strip shows as its forecast column but must not count.
 export const WEATHER_FORECAST_DAY = dayISO(1);
-export const FOG_HOURS = [3, 4, 5, 6, 7, 8];
+export const FOG_HOURS = [9, 10, 11, 12, 13, 14];
 const WEATHER_COLS = [
   "temperature_2m", "apparent_temperature", "precipitation", "snowfall", "weather_code",
   "visibility", "cloud_cover_low", "wind_speed_10m", "wind_gusts_10m",

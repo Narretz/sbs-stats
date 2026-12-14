@@ -3,6 +3,7 @@
 
     python3 scripts/weather/ingest.py                     # the hourly run (CI)
     python3 scripts/weather/ingest.py --backfill-from 2025-10-26   # one-off history
+    python3 scripts/weather/ingest.py --fill-cloud-base-from 2025-10-26
 
 What a run does (schema.sql explains each table):
 
@@ -16,6 +17,11 @@ What a run does (schema.sql explains each table):
   backfill  Open-Meteo's archive of past runs (historical-forecast API), in
             month-sized requests, up to three days ago — where the live run
             takes over. Every row it writes is already settled.
+  fill-cloud-base
+            the same archive, only the fields the cloud base is derived from,
+            written into `hourly.cloud_base` where it is NULL — settled rows
+            included, since nothing ever wrote that column there. For the
+            hours stored before the cloud base was fetched.
 
 Writes `changed=true|false` to $GITHUB_OUTPUT for the upload gate. In
 practice a live run always changes something — the forecast moves every hour
@@ -41,7 +47,9 @@ if str(SCRIPT_DIR.parent) not in sys.path:
 
 import openmeteo  # noqa: E402
 from ingest_log import ann, get_logger  # noqa: E402
-from openmeteo import ARCHIVE_URL, FORECAST_URL, HOURLY, OpenMeteoError, request_url  # noqa: E402
+from openmeteo import (  # noqa: E402
+    ARCHIVE_URL, CLOUD_FIELDS, FORECAST_URL, HOURLY, OpenMeteoError, request_url,
+)
 from sectors import SECTORS, Sector  # noqa: E402
 
 log = get_logger("weather")
@@ -60,7 +68,12 @@ SNAPSHOT_HOUR = 6
 BACKFILL_CHUNK_DAYS = 31
 BACKFILL_PAUSE_S = 2.0
 
-COLUMNS = HOURLY  # stored exactly as requested
+# Stored as requested, except the pressure levels: those are reduced to the
+# one value derived from them (openmeteo.cloud_base).
+COLUMNS = (*(f for f in HOURLY if f not in CLOUD_FIELDS), "cloud_base")
+# What the cloud base needs: the levels, and the 2 m temperature for their
+# heights. Ten fields, one call unit a location.
+CLOUD_BASE_FIELDS = ("temperature_2m", *CLOUD_FIELDS)
 
 
 # ── db ──────────────────────────────────────────────────────────────────────
@@ -69,6 +82,11 @@ def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA.read_text())
+    # CREATE TABLE IF NOT EXISTS leaves an older table as it was.
+    for table in ("hourly", "forecast", "forecast_snapshot"):
+        have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if "cloud_base" not in have:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN cloud_base REAL")
     return conn
 
 
@@ -178,15 +196,17 @@ def record_run(conn: sqlite3.Connection, fetched_at: str, mode: str, start: date
 
 # ── checks ──────────────────────────────────────────────────────────────────
 
-def check(sectors: list[Sector], series: list[list[dict]], start: date, end: date) -> None:
+def check(sectors: list[Sector], series: list[list[dict]], start: date, end: date,
+          fields: tuple[str, ...] = HOURLY) -> None:
     """A field the model stopped serving reads as calm weather downstream —
-    say so rather than rate a fog-free day."""
+    say so rather than rate a fog-free day. Checked on the fields as fetched:
+    a cloud base of None all day is just a day without low cloud."""
     expected = ((end - start).days + 1) * 24
     for sec, rows in zip(sectors, series):
         if len(rows) < expected - 1:  # a DST change day can be an hour short
             log.warning(f"{sec.key}: {len(rows)} hours for {start}..{end}, expected {expected}",
                         extra=ann(title="weather hours missing"))
-        for col in COLUMNS:
+        for col in fields:
             if rows and all(r.get(col) is None for r in rows):
                 log.warning(f"{sec.key}: Open-Meteo returned no {col} for {start}..{end}",
                             extra=ann(title="weather field missing"))
@@ -194,8 +214,9 @@ def check(sectors: list[Sector], series: list[list[dict]], start: date, end: dat
 
 # ── modes ───────────────────────────────────────────────────────────────────
 
-def _fetch(base: str, sectors: list[Sector], start: date, end: date) -> list[list[dict]]:
-    url = request_url(base, sectors, start, end)
+def _fetch(base: str, sectors: list[Sector], start: date, end: date,
+           fields: tuple[str, ...] = HOURLY) -> list[list[dict]]:
+    url = request_url(base, sectors, start, end, fields)
     return openmeteo.hourly_rows(openmeteo.fetch(url), len(sectors))
 
 
@@ -240,6 +261,42 @@ def run_backfill(conn: sqlite3.Connection, now_utc: datetime, first: date,
     return total > 0
 
 
+def run_fill_cloud_base(conn: sqlite3.Connection, now_utc: datetime, first: date,
+                        fetch=_fetch, pause=time.sleep) -> bool:
+    """Fill `hourly.cloud_base` from the archive where it is NULL, up to
+    yesterday; the live run keeps today's own hours current.
+
+    A NULL is also what a clear hour stores, so a second fill re-fetches
+    those and writes nothing. The forecast snapshots are left alone: what the
+    archive says now is not what was forecast then.
+    """
+    now_local = now_utc.astimezone(KYIV).replace(tzinfo=None)
+    last = now_local.date() - timedelta(days=1)
+    sectors = list(SECTORS)
+    total = 0
+    start = first
+    while start <= last:
+        end = min(start + timedelta(days=BACKFILL_CHUNK_DAYS - 1), last)
+        series = fetch(ARCHIVE_URL, sectors, start, end, fields=CLOUD_BASE_FIELDS)
+        check(sectors, series, start, end, fields=CLOUD_BASE_FIELDS)
+        before = conn.total_changes
+        conn.executemany(
+            "UPDATE hourly SET cloud_base = ? WHERE sector = ? AND time = ? AND cloud_base IS NULL",
+            [(row["cloud_base"], sec.key, row["time"])
+             for sec, rows in zip(sectors, series) for row in rows
+             if row.get("cloud_base") is not None])
+        changed = conn.total_changes - before
+        fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        record_run(conn, fetched_at, "fill-cloud-base", start, end, changed, 0, False)
+        conn.commit()
+        log.info(f"cloud base {start}..{end}: {changed} hourly rows filled")
+        total += changed
+        start = end + timedelta(days=1)
+        if start <= last:
+            pause(BACKFILL_PAUSE_S)
+    return total > 0
+
+
 def _emit_changed(changed: bool) -> None:
     """Tell the workflow whether to re-upload."""
     out = os.environ.get("GITHUB_OUTPUT")
@@ -254,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db", type=Path, default=DEFAULT_DB, help=f"default {DEFAULT_DB}")
     ap.add_argument("--backfill-from", type=date.fromisoformat, metavar="YYYY-MM-DD",
                     help="fill `hourly` from the archive from this day, then do the live run")
+    ap.add_argument("--fill-cloud-base-from", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                    help="fill hourly.cloud_base from the archive from this day, then do the live run")
     ap.add_argument("--now", type=datetime.fromisoformat,
                     help="pretend it is this UTC time (tests, re-runs)")
     args = ap.parse_args(argv)
@@ -266,6 +325,9 @@ def main(argv: list[str] | None = None) -> int:
         sync_sectors(conn)
         if args.backfill_from:
             changed |= run_backfill(conn, now_utc, args.backfill_from)
+            conn.commit()
+        if args.fill_cloud_base_from:
+            changed |= run_fill_cloud_base(conn, now_utc, args.fill_cloud_base_from)
             conn.commit()
         changed |= run_live(conn, now_utc)
         conn.commit()

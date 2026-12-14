@@ -62,7 +62,7 @@ export function buildHourlyStrip(sectors: StripSector[], cells: Cell[]): HourlyS
     return {
       sector,
       cells: stripCells,
-      day: rated.length ? droneDay(rated.map((r) => r.rating.level)) : null,
+      day: rated.length ? droneDay(rated.map((r) => ({ hour: r.hour, level: r.rating.level }))) : null,
       windows: coverWindows(rated),
     };
   });
@@ -92,6 +92,8 @@ export interface DaySummary {
   tMax: number | null;
   gustMax: number | null;
   visMin: number | null;
+  /** Lowest cloud base, m; null: none below ~3 km all day (or not fetched). */
+  baseMin: number | null;
 }
 
 export interface DayCell { date: string; summary: DaySummary | null }
@@ -119,7 +121,7 @@ export function summariseDay(hours: Cell[]): DaySummary | null {
     for (const [, r] of rating.reasons) counts.set(r, (counts.get(r) ?? 0) + 1);
   }
   return {
-    rating: droneDay(rated.map((r) => r.rating.level)),
+    rating: droneDay(rated.map((r) => ({ hour: r.hour, level: r.rating.level }))),
     hours: hours.length,
     forecastHours: hours.filter((h) => h.forecast).length,
     severeHours: rated.filter((r) => r.rating.level === SEVERE).length,
@@ -132,6 +134,7 @@ export function summariseDay(hours: Cell[]): DaySummary | null {
     tMax: max(vals(hours, "temperature_2m")),
     gustMax: max(vals(hours, "wind_gusts_10m")),
     visMin: min(vals(hours, "visibility")),
+    baseMin: min(vals(hours, "cloud_base")),
   };
 }
 

@@ -22,7 +22,7 @@ dataset's README, linked from the table.
 | `update-cit-civilians-db.yml` | CIT — [README](scripts/cit_civilians/README.md) | 19:00 UTC (after the ~20:00 MSK post) and 07:00 UTC (late post / edit) | `pages` (default 4) | `changed=true` |
 | `update-ua-losses-ru-mod-db.yml` | UA losses, RU MoD — [README](scripts/ua_losses_ru_mod/README.md) | 08:15 / 20:15 UTC | — | `changed=true` |
 | `update-zelensky-weekly-db.yml` | President's weekly tally — [README](scripts/zelensky_weekly/README.md) | 20:00 Kyiv, Sat / Sun / Mon | `pages` | `changed=true` |
-| `update-weather-db.yml` | Front-line weather (Open-Meteo) — [README](scripts/weather/README.md) | cron Worker, hourly at :25 | `backfill_from` (date) — archive history; a short gap closes itself | `changed=true` (in practice every run: the forecast moves) |
+| `update-weather-db.yml` | Front-line weather (Open-Meteo) — [README](scripts/weather/README.md) | cron Worker, hourly at :25 | `backfill_from` (date) — archive history; a short gap closes itself · `fill_cloud_base_from` (date) — the cloud base into hours stored before it was fetched | `changed=true` (in practice every run: the forecast moves) |
 | `reparse-cit-civilians-db.yml` | CIT, manual | `dry_run` (on) | — | `changed=true` |
 | `reparse-gsua-db.yml` | GSUA, manual | `since` (date or `all`), `dry_run` (on) | — | unless dry run |
 | `reparse-ru-mod-db.yml` | RU MoD, manual | `since` (date or `all`), `dry_run` (on) | — | unless dry run |

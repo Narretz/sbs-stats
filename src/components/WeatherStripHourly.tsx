@@ -71,7 +71,7 @@ export function WeatherStripHourly({ date, sbsHour }: { date: string; sbsHour?: 
                 ...(fc ? [{ level: tomorrow ? dayLevel(tomorrow.rating) : null, faded: true }] : []),
               ],
               tail: r.day ?? "–", tailStrong: r.day === "severe",
-              tailTitle: "The day as a whole: severe with ≥6 severe hours, limited with ≥6 limited ones",
+              tailTitle: "The day as a whole: severe with ≥6 severe hours, limited with ≥6 limited ones — a night hour counting ~0.6, an afternoon one ~1.5",
             };
           })}
           count={{

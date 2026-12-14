@@ -1,5 +1,5 @@
 {
-  "_about": "Hourly drone-rating cases run by both scripts/weather/test_report.py and src/utils/weatherRating.test.ts. Each hour is `base` with `hour` laid over it; `reasons` is exact and ordered, [level, reason], level 1 = degraded, 2 = severe.",
+  "_about": "Hourly drone-rating cases run by both scripts/weather/test_report.py and src/utils/weatherRating.test.ts. Each hour is `base` with `hour` laid over it; `reasons` is exact and ordered, [level, reason], level 1 = degraded, 2 = severe. `day_cases` pin the day rating the same way: the hours listed are severe or limited, every other hour of the day ok.",
   "base": {
     "temperature_2m": 10.0,
     "precipitation": 0.0,
@@ -7,7 +7,8 @@
     "weather_code": 1,
     "visibility": 24000.0,
     "wind_speed_10m": 3.0,
-    "wind_gusts_10m": 6.0
+    "wind_gusts_10m": 6.0,
+    "cloud_base": null
   },
   "cases": [
     {
@@ -355,6 +356,186 @@
       },
       "level": 0,
       "reasons": []
+    },
+    {
+      "name": "cloud base at the severe line",
+      "hour": {
+        "cloud_base": 300.0
+      },
+      "level": 0,
+      "reasons": []
+    },
+    {
+      "name": "cloud base under the severe line",
+      "hour": {
+        "cloud_base": 290.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          2,
+          "low cloud"
+        ]
+      ]
+    },
+    {
+      "name": "fog with a low base says fog only",
+      "hour": {
+        "cloud_base": 0.0,
+        "weather_code": 45,
+        "visibility": 200.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          2,
+          "fog"
+        ]
+      ]
+    },
+    {
+      "name": "mist under a low base says both",
+      "hour": {
+        "cloud_base": 150.0,
+        "visibility": 2500.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          1,
+          "mist"
+        ],
+        [
+          2,
+          "low cloud"
+        ]
+      ]
+    },
+    {
+      "name": "no ceiling below 3 km",
+      "hour": {
+        "cloud_base": null
+      },
+      "level": 0,
+      "reasons": []
+    },
+    {
+      "name": "a deck at 500 m is not counted",
+      "hour": {
+        "cloud_base": 500.0
+      },
+      "level": 0,
+      "reasons": []
+    }
+  ],
+  "day_cases": [
+    {
+      "name": "six severe afternoon hours: severe",
+      "severe": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "limited": [],
+      "rating": "severe"
+    },
+    {
+      "name": "five severe afternoon hours weigh 7.3: severe",
+      "severe": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "limited": [],
+      "rating": "severe"
+    },
+    {
+      "name": "four severe midday hours weigh 5.5: ok",
+      "severe": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "limited": [],
+      "rating": "ok"
+    },
+    {
+      "name": "six severe night hours: not even limited",
+      "severe": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "limited": [],
+      "rating": "ok"
+    },
+    {
+      "name": "eight severe night hours and two limited: limited",
+      "severe": [
+        22,
+        23,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "limited": [
+        6,
+        7
+      ],
+      "rating": "limited"
+    },
+    {
+      "name": "eleven severe night hours: severe",
+      "severe": [
+        20,
+        21,
+        22,
+        23,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "limited": [],
+      "rating": "severe"
+    },
+    {
+      "name": "limited hours count with severe ones: 4.6 is ok",
+      "severe": [
+        16
+      ],
+      "limited": [
+        15,
+        17
+      ],
+      "rating": "ok"
+    },
+    {
+      "name": "limited hours count with severe ones: 6.1 is limited",
+      "severe": [
+        16
+      ],
+      "limited": [
+        14,
+        15,
+        17
+      ],
+      "rating": "limited"
     }
   ]
 }

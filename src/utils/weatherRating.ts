@@ -26,9 +26,11 @@ export interface WeatherHour {
   visibility: number | null;      // m
   wind_speed_10m: number | null;  // m/s
   wind_gusts_10m: number | null;  // m/s
+  /** m above ground; null: no ceiling below ~3 km, or not fetched for that hour. */
+  cloud_base: number | null;
 }
 
-export type Reason = "wind" | "thunderstorm" | "snow" | "rain" | "fog" | "mist" | "cold" | "icing";
+export type Reason = "wind" | "thunderstorm" | "snow" | "rain" | "fog" | "mist" | "low cloud" | "cold" | "icing";
 
 export interface HourRating {
   level: Level;
@@ -66,6 +68,10 @@ export function droneHour(h: WeatherHour): HourRating {
   if (isFog) add(SEVERE, "fog");
   else if (vis != null && vis < D.vis_degraded) add(DEGRADED, "mist");
 
+  // In fog the ceiling is the ground, and "fog" already says so.
+  const base = h.cloud_base;
+  if (base != null && !isFog && base < D.cloud_base_severe) add(SEVERE, "low cloud");
+
   const temp = h.temperature_2m;
   if (temp != null) {
     if (temp <= D.cold_severe) add(SEVERE, "cold");
@@ -85,10 +91,14 @@ export function droneHour(h: WeatherHour): HourRating {
 export type DayRating = "ok" | "limited" | "severe";
 
 /** severe with ≥ day_severe_hours severe hours, limited with
- *  ≥ day_limited_hours limited-or-worse ones, ok otherwise. */
-export function droneDay(levels: Level[]): DayRating {
-  const severe = levels.filter((l) => l === SEVERE).length;
-  const limited = levels.filter((l) => l >= DEGRADED).length;
+ *  ≥ day_limited_hours limited-or-worse ones, ok otherwise — counted in hours
+ *  weighted by hour of day (day_hour_weights: a night hour ~0.6, a
+ *  mid-afternoon one ~1.5; the reasoning is in assess.py). */
+export function droneDay(hours: { hour: number; level: Level }[]): DayRating {
+  const weight = (keep: (l: Level) => boolean) =>
+    hours.reduce((sum, { hour, level }) => sum + (keep(level) ? D.day_hour_weights[hour] : 0), 0);
+  const severe = weight((l) => l === SEVERE);
+  const limited = weight((l) => l >= DEGRADED);
   if (severe >= D.day_severe_hours) return "severe";
   if (limited >= D.day_limited_hours) return "limited";
   return "ok";

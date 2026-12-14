@@ -27,6 +27,8 @@ export function fmtVis(m: number | null | undefined): string {
   // Dense model fog comes back as 20–40 m, which would round to "0.0".
   return m < 100 ? "<0.1" : (m / 1000).toFixed(1);
 }
+/** Cloud base in m; a dash for none below ~3 km (or an hour fetched before it was). */
+const fmtBase = (m: number | null | undefined) => (m == null ? EMPTY : String(Math.round(m)));
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 export function weekdayDate(date: string): string {
   const wd = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
@@ -57,6 +59,7 @@ export function hourCellDescriptor(sectorKey: string, date: string, cell: HourCe
       row("Snowfall", `${fmt(w.snowfall, 1)} cm`),
       row("Wind / gusts", `${fmt(w.wind_speed_10m)} / ${fmt(w.wind_gusts_10m)} m/s`),
       row("Visibility", `${fmtVis(w.visibility)} km`),
+      row("Cloud base", w.cloud_base == null ? EMPTY : `${fmtBase(w.cloud_base)} m`),
     ],
     minWidth: 240,
   };
@@ -69,7 +72,7 @@ export function hourColumnDescriptor(strip: HourlyStrip, date: string, hour: num
   return {
     header: `${date} ${hh(hour)}${forecast ? " (forecast)" : ""} · severe for drones at ${strip.severeCount[hour]} of ${strip.rows.length} directions`,
     valueLabel: "Drones",
-    extraColumns: ["Why", "°C", "mm", "Wind m/s", "Vis km"],
+    extraColumns: ["Why", "°C", "mm", "Wind m/s", "Vis km", "Base m"],
     rows: strip.rows.map(({ sector, cells }) => {
       const x = cells[hour];
       const w = x.weather;
@@ -84,6 +87,7 @@ export function hourColumnDescriptor(strip: HourlyStrip, date: string, hour: num
           fmt(w.precipitation, 1),
           `${fmt(w.wind_speed_10m)}/${fmt(w.wind_gusts_10m)}`,
           fmtVis(w.visibility),
+          fmtBase(w.cloud_base),
         ],
       };
     }),
@@ -113,6 +117,7 @@ export function dayCellDescriptor(sectorKey: string, cell: DayCell, c: Descripto
       row("Snowfall", `${fmt(s.snow, 1)} cm`),
       row("Max gust", `${fmt(s.gustMax)} m/s`),
       row("Min visibility", `${fmtVis(s.visMin)} km`),
+      row("Lowest cloud base", s.baseMin == null ? EMPTY : `${fmtBase(s.baseMin)} m`),
     ],
     footer: s.forecastHours ? `${s.forecastHours} of ${s.hours} hours are forecast.` : undefined,
     minWidth: 260,
@@ -129,7 +134,7 @@ export function dayColumnDescriptor(strip: DailyStrip, index: number, c: Descrip
   return {
     header: `${weekdayDate(date)}${allForecast ? " (forecast)" : forecast ? " (partly forecast)" : ""} · a severe day for drones at ${strip.severeCount[index]} of ${strip.rows.length} directions`,
     valueLabel: "Drones",
-    extraColumns: ["Severe h", "Mainly", "Drone-denied", "°C", "mm", "Gust m/s", "Vis km"],
+    extraColumns: ["Severe h", "Mainly", "Drone-denied", "°C", "mm", "Gust m/s", "Vis km", "Base m"],
     rows: strip.rows.map(({ sector, cells }) => {
       const s = cells[index].summary;
       if (!s) return { label: sector.key, color: c.muted, value: null };
@@ -146,6 +151,7 @@ export function dayColumnDescriptor(strip: DailyStrip, index: number, c: Descrip
           fmt(s.precip, 1),
           fmt(s.gustMax),
           fmtVis(s.visMin),
+          fmtBase(s.baseMin),
         ],
       };
     }),

@@ -79,7 +79,7 @@ function DatedWeatherStrip({ startDate, endDate }: { startDate: string; endDate:
           count={{ label: "Σ severe", title: "How many directions had a severe day for drones", values: strip.severeCount }}
           tailHeader="SEVERE"
           legend={LEGEND(c)}
-          legendNote="A day is severe with ≥6 severe hours, limited likewise."
+          legendNote="A day is severe with ≥6 severe hours, limited likewise; a night hour counts ~0.6, an afternoon one ~1.5."
           cellDescriptor={(r, i) => dayCellDescriptor(strip.rows[r].sector.key, strip.rows[r].cells[i], colors)}
           columnDescriptor={(i) => dayColumnDescriptor(strip, i, colors)}
           columnLabel={(i) => `${weekdayDate(strip.dates[i])}${i >= nWindow ? " (forecast)" : ""}`}

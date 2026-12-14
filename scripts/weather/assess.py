@@ -10,7 +10,7 @@ see whether it means anything.
 Three readings per sector-day:
 
   drones   small multirotor / FPV / light fixed-wing. Wind, precipitation,
-           fog, icing and deep cold, judged hour by hour. Larger fixed-wing
+           fog, low cloud, icing and deep cold, judged hour by hour. Larger fixed-wing
            (Orlan, Lancet, long-range one-way UAVs) tolerate more of all of
            it, so a severe day thins the sky rather than empties it.
   ground   off-road trafficability (mud season) and cold/heat exposure,
@@ -21,8 +21,8 @@ Three readings per sector-day:
            assaults are reported to exploit, so a "bad weather" day can be a
            busier one on the ground, not a quieter one.
 
-Units are the ones report.py requests: wind m/s, visibility m, precipitation
-mm, snowfall cm, snow depth m, soil moisture m³/m³, temperature °C.
+Units are the ones report.py requests: wind m/s, visibility m, cloud base m,
+precipitation mm, snowfall cm, snow depth m, soil moisture m³/m³, temperature °C.
 """
 from __future__ import annotations
 
@@ -59,6 +59,17 @@ SNOW_SEVERE = _D["snow_severe"]
 # Fog blinds day cameras outright and attenuates thermal heavily.
 VIS_SEVERE = _D["vis_severe"]             # m
 VIS_DEGRADED = _D["vis_degraded"]
+# A low cloud base caps how high a drone can fly and still see: recon and
+# relay drones work from a few hundred metres up, and under a low deck they
+# must come down — shorter sight lines, shorter radio range, closer to the
+# guns — or fly blind in cloud, which below freezing is supercooled and ices
+# them. The base is openmeteo.cloud_base (≥60 % cover on the pressure levels),
+# ported from ukraine-map's weather layer (source in its docstring). One line, severe below it, set
+# on the SBS record 2025-10-26 … 2026-12-13: it improved how the day's share
+# of bad hours tracks SBS's output (r −0.52 → −0.54; Nov–Mar −0.65 → −0.68).
+# A limited band up to 600 m made it worse (−0.48): a deck that high mostly
+# comes with the rain, snow or mist already counted, or with nothing at all.
+CLOUD_BASE_SEVERE = _D["cloud_base_severe"]       # m above ground
 # LiPo capacity falls off hard below freezing.
 COLD_DEGRADED = _D["cold_degraded"]       # °C air temperature
 COLD_SEVERE = _D["cold_severe"]
@@ -81,6 +92,18 @@ THUNDER_CODES = set(_D["thunder_codes"])
 # to plan an operation around, not just wait out.
 DAY_SEVERE_HOURS = _D["day_severe_hours"]
 DAY_LIMITED_HOURS = _D["day_limited_hours"]
+# …counted in weighted hours: an hour weighs what SBS's hits in it do on an
+# average day (its hourly record 2025-10-26 … 2026-12-13, scaled to a mean of
+# 1), so a night hour counts ~0.6 and a mid-afternoon one ~1.5. Night isn't
+# discounted to nothing: drones fly then too, a third of the day's hits are
+# 18–06. The profile hardly changes with the month, so one set serves the
+# year. 00:00 and 23:00 are smoothed to their mean (0.35 and 1.22 as
+# recorded: the day's figures reset and catch up there, a reporting rhythm,
+# not the war's). Against SBS's daily output this tracked a little better
+# than counting every hour alike (r −0.51 → −0.54 for the number of severe
+# directions) and than a flat night discount (−0.52/−0.53).
+DAY_HOUR_WEIGHTS = tuple(_D["day_hour_weights"])
+assert len(DAY_HOUR_WEIGHTS) == 24
 # A drone-limited run has to last this long to count as a window for movement,
 # and a lull this short inside one doesn't break it (gusts come and go).
 COVER_MIN_HOURS = _D["cover_min_hours"]
@@ -143,10 +166,16 @@ def drone_hour(h: dict) -> tuple[int, list[tuple[int, str]]]:
         add(DEGRADED, "rain")
 
     vis = _v(h, "visibility")
-    if code in FOG_CODES or (vis is not None and vis < VIS_SEVERE):
+    foggy = code in FOG_CODES or (vis is not None and vis < VIS_SEVERE)
+    if foggy:
         add(SEVERE, "fog")
     elif vis is not None and vis < VIS_DEGRADED:
         add(DEGRADED, "mist")
+
+    # In fog the ceiling is the ground, and "fog" already says so.
+    base = _v(h, "cloud_base")
+    if base is not None and not foggy and base < CLOUD_BASE_SEVERE:
+        add(SEVERE, "low cloud")
 
     temp = _v(h, "temperature_2m")
     if temp is not None:
@@ -156,7 +185,6 @@ def drone_hour(h: dict) -> tuple[int, list[tuple[int, str]]]:
             add(DEGRADED, "cold")
         # Only liquid water ices an airframe: drizzle, rain, fog droplets.
         # Dry snow at -3 °C does not, so the snow's share doesn't count.
-        foggy = code in FOG_CODES or (vis is not None and vis < VIS_SEVERE)
         wet = rain >= ICING_MIN_LIQUID or (foggy and temp <= ICING_FOG_MAX)
         if code in FREEZING_CODES or (ICING_TEMP[0] <= temp <= ICING_TEMP[1] and wet):
             add(SEVERE, "icing")
@@ -217,11 +245,15 @@ class DaySummary:
     vis_min: float | None = None
     fog_hours: int = 0
     low_cloud_mean: float | None = None
+    cloud_base_min: float | None = None
     wet72: float | None = None
     soil: float | None = None
     snow_depth: float | None = None
     drone_severe_hours: int = 0
     drone_degraded_hours: int = 0
+    # The same, weighted by hour of day (DAY_HOUR_WEIGHTS): what the rating reads.
+    drone_severe_weight: float = 0.0
+    drone_limited_weight: float = 0.0   # limited or worse
     drone_reasons: Counter = field(default_factory=Counter)
     cover_windows: list[Window] = field(default_factory=list)
     going: str = ""
@@ -231,9 +263,9 @@ class DaySummary:
 
     @property
     def drone_rating(self) -> str:
-        if self.drone_severe_hours >= DAY_SEVERE_HOURS:
+        if self.drone_severe_weight >= DAY_SEVERE_HOURS:
             return "severe"
-        if self.drone_severe_hours + self.drone_degraded_hours >= DAY_LIMITED_HOURS:
+        if self.drone_limited_weight >= DAY_LIMITED_HOURS:
             return "limited"
         return "ok"
 
@@ -253,12 +285,15 @@ class DaySummary:
             "wind_max_ms": self.wind_max, "gust_max_ms": self.gust_max,
             "visibility_min_m": self.vis_min, "fog_hours": self.fog_hours,
             "low_cloud_mean_pct": self.low_cloud_mean,
+            "cloud_base_min_m": self.cloud_base_min,
             "wet72_mm": None if self.wet72 is None else round(self.wet72, 1),
             "soil_moisture": self.soil, "snow_depth_m": self.snow_depth,
             "drones": {
                 "rating": self.drone_rating,
                 "severe_hours": self.drone_severe_hours,
                 "degraded_hours": self.drone_degraded_hours,
+                "severe_weighted": round(self.drone_severe_weight, 2),
+                "limited_weighted": round(self.drone_limited_weight, 2),
                 "reasons": dict(self.drone_reasons.most_common()),
             },
             "cover_windows": [{"start": w.start, "end": w.end, "reasons": w.reasons}
@@ -322,6 +357,8 @@ def summarise_day(hourly: list[dict], day: date, now: datetime | None = None) ->
     s.vis_min = min(vis) if vis else None
     low = col("cloud_cover_low")
     s.low_cloud_mean = round(sum(low) / len(low)) if low else None
+    base = col("cloud_base")
+    s.cloud_base_min = min(base) if base else None
     soil = col("soil_moisture_3_to_9cm")
     s.soil = round(max(soil), 3) if soil else None
     depth = col("snow_depth")
@@ -335,11 +372,15 @@ def summarise_day(hourly: list[dict], day: date, now: datetime | None = None) ->
     levels = []
     for h in rows:
         level, reasons = drone_hour(h)
-        levels.append((_hour_time(h).hour, level, reasons))
+        hour = _hour_time(h).hour
+        levels.append((hour, level, reasons))
         if level == SEVERE:
             s.drone_severe_hours += 1
+            s.drone_severe_weight += DAY_HOUR_WEIGHTS[hour]
         elif level == DEGRADED:
             s.drone_degraded_hours += 1
+        if level >= DEGRADED:
+            s.drone_limited_weight += DAY_HOUR_WEIGHTS[hour]
         s.drone_reasons.update({r for _, r in reasons})
         if any(r == "fog" for lv, r in reasons):
             s.fog_hours += 1
