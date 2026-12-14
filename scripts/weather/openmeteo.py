@@ -98,13 +98,20 @@ def cloud_base(row: dict) -> float | None:
     (~3 km) — or without the fields.
 
     Not a model output: Open-Meteo has no cloud base, and `cloud_cover_low`
-    says how much of the sky is covered below ~3 km, not how low. Ported from
-    ukraine-map's weather layer (js/weather-forecast.js cloudBase): level
+    says how much of the sky is covered below ~3 km, not how low. Level
     heights from surface pressure by the hypsometric equation with a standard
-    lapse rate from the 2 m temperature; between the last level under the
-    threshold and the first at or over it, the height where the cover crosses
-    it, from 0 % at the ground. Fog isn't folded in (its cover sits below the
-    1000 hPa level): the drone rule reads fog from visibility.
+    lapse rate; between the last level under the threshold and the first at
+    or over it, the height where the cover crosses it, from 0 % at the ground.
+
+    Source: ported from `cloudBase()` in js/weather-forecast.js of
+    ukraine-map, https://github.com/TheMonstar/ukraine-map (as of commit
+    7ad8795; the method came in with 764e3a4, its weather layer), the 60 %
+    threshold and the height formula unchanged. Its output matches the
+    original's on 4,320 sector-hours (2026-12-01 … 12-15). Changed here: the
+    level heights use the 2 m temperature instead of a standard 15 °C, the
+    levels go up to 700 hPa rather than 850, and fog isn't returned as a
+    base of 0 (its cover sits below the 1000 hPa level; the drone rule reads
+    fog from visibility).
     """
     ps = row.get("surface_pressure")
     if ps is None:

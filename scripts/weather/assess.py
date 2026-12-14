@@ -64,7 +64,7 @@ VIS_DEGRADED = _D["vis_degraded"]
 # must come down — shorter sight lines, shorter radio range, closer to the
 # guns — or fly blind in cloud, which below freezing is supercooled and ices
 # them. The base is openmeteo.cloud_base (≥60 % cover on the pressure levels),
-# the method of ukraine-map's weather layer. One line, severe below it, set
+# ported from ukraine-map's weather layer (source in its docstring). One line, severe below it, set
 # on the SBS record 2025-10-26 … 2026-12-13: it improved how the day's share
 # of bad hours tracks SBS's output (r −0.52 → −0.54; Nov–Mar −0.65 → −0.68).
 # A limited band up to 600 m made it worse (−0.48): a deck that high mostly

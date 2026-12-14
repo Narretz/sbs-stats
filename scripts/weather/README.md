@@ -74,8 +74,11 @@ SBS hours run on.
 
 Every field is stored as fetched except one. **`cloud_base`** is derived at
 ingest (`openmeteo.cloud_base`): the height above ground where the cloud
-cover on the pressure levels (1000 … 700 hPa) first reaches 60 %, the method
-of ukraine-map's weather layer. Open-Meteo has no cloud base of its own, and
+cover on the pressure levels (1000 … 700 hPa) first reaches 60 %. The method
+is ported from the weather layer of
+[ukraine-map](https://github.com/TheMonstar/ukraine-map) (`cloudBase()` in
+`js/weather-forecast.js`, commit 7ad8795); what differs is noted in the
+function's docstring. Open-Meteo has no cloud base of its own, and
 `cloud_cover_low` says how much of the sky is covered below ~3 km, not how
 low: on 2026-12-14 it read 80–100 % at most sectors with the base above
 1 km. The levels themselves aren't kept. NULL means no ceiling below ~3 km.
