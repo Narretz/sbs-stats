@@ -77,6 +77,7 @@ export function useDatabaseWeather({ enabled = true }: { enabled?: boolean } = {
       visibility: num(r.vis),
       wind_speed_10m: div(r.w10, 10),
       wind_gusts_10m: div(r.g10, 10),
+      cloud_base: num(r.cb),
     }));
     const asOf = queryRows<{ t: string | null }>(
       db, "SELECT MAX(fetched_at) AS t FROM runs WHERE mode = 'live'",

@@ -7,7 +7,8 @@
     "weather_code": 1,
     "visibility": 24000.0,
     "wind_speed_10m": 3.0,
-    "wind_gusts_10m": 6.0
+    "wind_gusts_10m": 6.0,
+    "cloud_base": null
   },
   "cases": [
     {
@@ -352,6 +353,81 @@
         "visibility": null,
         "wind_speed_10m": null,
         "wind_gusts_10m": null
+      },
+      "level": 0,
+      "reasons": []
+    },
+    {
+      "name": "cloud base just under the limited line",
+      "hour": {
+        "cloud_base": 590.0
+      },
+      "level": 1,
+      "reasons": [
+        [
+          1,
+          "low cloud"
+        ]
+      ]
+    },
+    {
+      "name": "cloud base at the limited line",
+      "hour": {
+        "cloud_base": 600.0
+      },
+      "level": 0,
+      "reasons": []
+    },
+    {
+      "name": "cloud base under the severe line",
+      "hour": {
+        "cloud_base": 250.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          2,
+          "low cloud"
+        ]
+      ]
+    },
+    {
+      "name": "fog with a low base says fog only",
+      "hour": {
+        "cloud_base": 0.0,
+        "weather_code": 45,
+        "visibility": 200.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          2,
+          "fog"
+        ]
+      ]
+    },
+    {
+      "name": "mist under a low base says both",
+      "hour": {
+        "cloud_base": 150.0,
+        "visibility": 2500.0
+      },
+      "level": 2,
+      "reasons": [
+        [
+          1,
+          "mist"
+        ],
+        [
+          2,
+          "low cloud"
+        ]
+      ]
+    },
+    {
+      "name": "no ceiling below 3 km",
+      "hour": {
+        "cloud_base": null
       },
       "level": 0,
       "reasons": []

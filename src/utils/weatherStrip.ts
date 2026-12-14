@@ -92,6 +92,8 @@ export interface DaySummary {
   tMax: number | null;
   gustMax: number | null;
   visMin: number | null;
+  /** Lowest cloud base, m; null: none below ~3 km all day (or not fetched). */
+  baseMin: number | null;
 }
 
 export interface DayCell { date: string; summary: DaySummary | null }
@@ -132,6 +134,7 @@ export function summariseDay(hours: Cell[]): DaySummary | null {
     tMax: max(vals(hours, "temperature_2m")),
     gustMax: max(vals(hours, "wind_gusts_10m")),
     visMin: min(vals(hours, "visibility")),
+    baseMin: min(vals(hours, "cloud_base")),
   };
 }
 

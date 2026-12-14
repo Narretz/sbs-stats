@@ -25,18 +25,20 @@ NOW = datetime(2026, 11, 13, 10, 30, tzinfo=timezone.utc)
 TODAY = date(2026, 11, 13)
 
 
-def fake_fetch(value=1.0, calls=None, skip=()):
-    """A fetch answering every hour of [start, end] with `value` in each field."""
-    def fetch(base, sectors, start, end):
+def fake_fetch(value=1.0, calls=None, skip=(), base=None):
+    """A fetch answering every hour of [start, end] with `value` in each field
+    asked for, and `base` as the cloud base hourly_rows() would derive."""
+    def fetch(url, sectors, start, end, fields=openmeteo.HOURLY):
         if calls is not None:
-            calls.append((base, start, end))
+            calls.append((url, start, end))
         out = []
         for _ in sectors:
             rows, t = [], datetime.combine(start, datetime.min.time())
             while t.date() <= end:
                 row = {"time": t.strftime("%Y-%m-%dT%H:%M")}
-                for c in openmeteo.HOURLY:
+                for c in fields:
                     row[c] = None if c in skip else value
+                row["cloud_base"] = base
                 rows.append(row)
                 t += timedelta(hours=1)
             out.append(rows)
@@ -146,6 +148,91 @@ def test_live_does_not_overwrite_settled_archive_rows(conn):
     ingest.run_backfill(conn, NOW, date(2026, 11, 1), fetch=fake_fetch(1.0), pause=lambda s: None)
     ingest.run_live(conn, NOW, fetch=fake_fetch(5.0))
     assert q(conn, "SELECT DISTINCT visibility FROM hourly WHERE time < '2026-11-11'") == [(1.0,)]
+
+
+# ── cloud base ──────────────────────────────────────────────────────────────
+
+def levels(ps=1013.0, t=0.0, **cover):
+    """An hour's cloud-base fields: cover by level, e.g. c925=80; the rest 0 %."""
+    row = {"surface_pressure": ps, "temperature_2m": t}
+    for p in openmeteo.CLOUD_LEVELS:
+        row[f"cloud_cover_{p}hPa"] = cover.get(f"c{p}", 0.0)
+    return row
+
+
+def test_cloud_base_interpolates_where_the_cover_crosses_60():
+    # 1013 → 925 hPa at 0 °C is ~730 m; from 0 % at 950 hPa (~520 m) to 100 %
+    # at 925 the 60 % line falls 60 % of the way.
+    base = openmeteo.cloud_base(levels(c925=100))
+    assert 640 <= base <= 660
+    assert openmeteo.cloud_base(levels(c1000=100)) < 110      # a deck on the ground's doorstep
+    assert openmeteo.cloud_base(levels(c975=59, c950=59, c925=59)) is None
+    assert openmeteo.cloud_base(levels(c700=90)) > 2500
+
+
+def test_cloud_base_skips_levels_under_the_ground_and_needs_the_pressure():
+    # At 990 hPa the 1000 hPa level is underground: its 100 % is not a ceiling.
+    assert openmeteo.cloud_base(levels(ps=990, c1000=100)) is None
+    assert openmeteo.cloud_base({**levels(c1000=100), "surface_pressure": None}) is None
+    assert openmeteo.cloud_base({"temperature_2m": 1.0}) is None
+
+
+def test_hourly_rows_derive_the_cloud_base():
+    row = {"time": "2026-12-08T09:00", **levels(c950=100)}
+    payload = {"hourly": {k: [v] for k, v in row.items()}}
+    [[got]] = openmeteo.hourly_rows(payload, 1)
+    assert got["cloud_base"] == openmeteo.cloud_base(row)
+    assert 300 < got["cloud_base"] < 500
+
+
+def test_the_base_is_stored_and_the_levels_are_not(conn):
+    ingest.run_live(conn, NOW, fetch=fake_fetch(base=250.0))
+    assert q(conn, "SELECT DISTINCT cloud_base FROM hourly") == [(250.0,)]
+    assert q(conn, "SELECT DISTINCT cloud_base FROM forecast") == [(250.0,)]
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(hourly)")}
+    assert "cloud_base" in cols and "surface_pressure" not in cols
+
+
+def test_an_older_db_gains_the_column(tmp_path):
+    db = tmp_path / "old.db"
+    old = sqlite3.connect(db)
+    for table in ("hourly", "forecast", "forecast_snapshot"):
+        old.execute(f"CREATE TABLE {table} (sector TEXT, time TEXT, visibility REAL)")
+    old.close()
+    conn = ingest.connect(db)
+    for table in ("hourly", "forecast", "forecast_snapshot"):
+        assert "cloud_base" in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+    ingest.connect(db).close()  # and again: no second ALTER
+
+
+def test_fill_writes_the_base_into_settled_rows_only_where_missing(conn):
+    ingest.run_backfill(conn, NOW, date(2026, 10, 1), fetch=fake_fetch(), pause=lambda s: None)
+    key = SECTORS[0].key
+    conn.execute("UPDATE hourly SET cloud_base = 900 WHERE sector = ? AND time = '2026-10-05T12:00'", (key,))
+    calls = []
+
+    def fetch(url, sectors, start, end, fields=openmeteo.HOURLY):
+        assert fields == ingest.CLOUD_BASE_FIELDS
+        return fake_fetch(calls=calls, base=200.0)(url, sectors, start, end, fields)
+    assert ingest.run_fill_cloud_base(conn, NOW, date(2026, 10, 1), fetch=fetch, pause=lambda s: None)
+    # Up to yesterday, in month chunks, from the archive.
+    assert [(s.isoformat(), e.isoformat()) for _, s, e in calls] == [
+        ("2026-10-01", "2026-10-31"), ("2026-11-01", "2026-11-12")]
+    assert all(url == ingest.ARCHIVE_URL for url, _, _ in calls)
+    assert q(conn, "SELECT cloud_base FROM hourly WHERE sector = ? AND time = '2026-10-05T12:00'", key) == [(900.0,)]
+    assert q(conn, "SELECT COUNT(*) FROM hourly WHERE cloud_base IS NULL") == [(0,)]
+    assert q(conn, "SELECT DISTINCT settled, visibility FROM hourly") == [(1, 1.0)]  # nothing else touched
+    assert q(conn, "SELECT mode FROM runs ORDER BY fetched_at DESC LIMIT 1") == [("fill-cloud-base",)]
+    # A second fill finds nothing left to write.
+    assert not ingest.run_fill_cloud_base(conn, NOW, date(2026, 10, 1),
+                                          fetch=fake_fetch(base=200.0), pause=lambda s: None)
+
+
+def test_a_fill_with_no_pressure_levels_is_reported(conn, caplog):
+    with caplog.at_level(logging.WARNING, logger="weather"):
+        ingest.run_fill_cloud_base(conn, NOW, date(2026, 11, 10),
+                                   fetch=fake_fetch(skip={"surface_pressure"}), pause=lambda s: None)
+    assert "no surface_pressure" in caplog.text
 
 
 # ── checks ──────────────────────────────────────────────────────────────────

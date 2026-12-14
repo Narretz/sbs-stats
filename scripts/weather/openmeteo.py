@@ -6,6 +6,7 @@ coordinates and answers with one location per pair, in order.
 from __future__ import annotations
 
 import json
+import math
 import time
 import urllib.error
 import urllib.parse
@@ -20,10 +21,19 @@ ARCHIVE_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 FORECAST_MAX_PAST_DAYS = 90
 FORECAST_MAX_DAYS = 16
 
+# The pressure levels whose cloud cover gives the cloud base (cloud_base()):
+# 1000 hPa is ~100–200 m above the front's ground, 700 hPa ~3 km.
+CLOUD_LEVELS = (1000, 975, 950, 925, 900, 850, 800, 700)
+CLOUD_FIELDS = ("surface_pressure", *(f"cloud_cover_{p}hPa" for p in CLOUD_LEVELS))
+# Cover at which a level counts as the base: 60 % ≈ "broken", the aviation
+# ceiling. The same definition as ukraine-map's weather layer.
+CEILING_PCT = 60.0
+
 HOURLY = (
     "temperature_2m", "apparent_temperature", "precipitation", "snowfall",
     "weather_code", "visibility", "cloud_cover_low", "wind_speed_10m",
     "wind_gusts_10m", "soil_moisture_3_to_9cm", "snow_depth",
+    *CLOUD_FIELDS,
 )
 
 # A 429 here is mostly not our own quota. From a shared egress IP (a cloud
@@ -37,12 +47,13 @@ class OpenMeteoError(RuntimeError):
     pass
 
 
-def request_url(base: str, sectors: Sequence, start: date, end: date) -> str:
+def request_url(base: str, sectors: Sequence, start: date, end: date,
+                fields: Sequence[str] = HOURLY) -> str:
     """Hourly fields for every sector, local Kyiv time, wind in m/s."""
     params = {
         "latitude": ",".join(f"{s.lat:.2f}" for s in sectors),
         "longitude": ",".join(f"{s.lon:.2f}" for s in sectors),
-        "hourly": ",".join(HOURLY),
+        "hourly": ",".join(fields),
         "wind_speed_unit": "ms",
         "timezone": TZ,
         "start_date": start.isoformat(),
@@ -81,8 +92,42 @@ def fetch(url: str, *, delays: Sequence[float] = RETRY_DELAYS_S,
     raise OpenMeteoError(f"{last} (after {len(delays) + 1} attempts)")
 
 
+def cloud_base(row: dict) -> float | None:
+    """Cloud base above ground (m): the lowest height where the pressure-level
+    cloud cover reaches CEILING_PCT, or None with no such level up to 700 hPa
+    (~3 km) — or without the fields.
+
+    Not a model output: Open-Meteo has no cloud base, and `cloud_cover_low`
+    says how much of the sky is covered below ~3 km, not how low. Ported from
+    ukraine-map's weather layer (js/weather-forecast.js cloudBase): level
+    heights from surface pressure by the hypsometric equation with a standard
+    lapse rate from the 2 m temperature; between the last level under the
+    threshold and the first at or over it, the height where the cover crosses
+    it, from 0 % at the ground. Fog isn't folded in (its cover sits below the
+    1000 hPa level): the drone rule reads fog from visibility.
+    """
+    ps = row.get("surface_pressure")
+    if ps is None:
+        return None
+    t = row.get("temperature_2m")
+    tk = (15.0 if t is None else float(t)) + 273.15
+    prev_h, prev_c = 0.0, 0.0
+    for p in CLOUD_LEVELS:  # surface upwards
+        c = row.get(f"cloud_cover_{p}hPa")
+        if p >= ps or c is None:
+            continue  # below ground
+        h = 29.27 * tk * math.log(ps / p)
+        h = 29.27 * (tk - 0.0065 * h / 2) * math.log(ps / p)
+        if c >= CEILING_PCT:
+            base = prev_h + (h - prev_h) * (CEILING_PCT - prev_c) / max(1.0, c - prev_c)
+            return float(round(base / 10) * 10)
+        prev_h, prev_c = h, c
+    return None
+
+
 def hourly_rows(payload: object, n: int) -> list[list[dict]]:
-    """Open-Meteo's column-wise `hourly` block → one row list per location.
+    """Open-Meteo's column-wise `hourly` block → one row list per location,
+    each row with its `cloud_base` derived (None without the level fields).
 
     One location comes back as an object, several as a list in request order.
     """
@@ -95,6 +140,9 @@ def hourly_rows(payload: object, n: int) -> list[list[dict]]:
             raise OpenMeteoError(f"error: {item.get('reason')}")
         cols = item["hourly"]
         times = cols["time"]
-        out.append([{k: (v[i] if i < len(v) else None) for k, v in cols.items()}
-                    for i in range(len(times))])
+        rows = [{k: (v[i] if i < len(v) else None) for k, v in cols.items()}
+                for i in range(len(times))]
+        for row in rows:
+            row["cloud_base"] = cloud_base(row)
+        out.append(rows)
     return out

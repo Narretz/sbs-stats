@@ -14,6 +14,7 @@ drone and ground operations. It exists in two forms:
 # Ingest (CI runs the first; the second seeds or repairs history)
 python3 scripts/weather/ingest.py                          # → data/weather.db
 python3 scripts/weather/ingest.py --backfill-from 2025-10-26
+python3 scripts/weather/ingest.py --fill-cloud-base-from 2025-10-26   # once, see below
 python3 scripts/build_app_db.py --in data/weather.db --out data/weather.app.db \
   --sql scripts/weather/app_db.sql                         # what the app reads
 
@@ -32,7 +33,8 @@ python3 scripts/weather/report.py --input raw.json         # …re-render it off
 Stdlib only, no key. One HTTP request covers every sector, because Open-Meteo
 takes comma-separated coordinates. Its free tier is non-commercial, allows
 10,000 calls a day and requires attribution, which the strips carry. A run
-costs about 15 of those calls.
+costs about 30 of those calls: past 10 fields a location counts double, and
+the cloud levels take it there.
 
 ## Where the numbers come from
 
@@ -70,6 +72,14 @@ SBS hours run on.
 | `forecast_snapshot` | what was forecast **in advance**: the first run at or after 06:00 Kyiv each day, for that day and the next | once a day, kept for good |
 | `sectors`, `runs` | the points as placed; one row per run | every run |
 
+Every field is stored as fetched except one. **`cloud_base`** is derived at
+ingest (`openmeteo.cloud_base`): the height above ground where the cloud
+cover on the pressure levels (1000 … 700 hPa) first reaches 60 %, the method
+of ukraine-map's weather layer. Open-Meteo has no cloud base of its own, and
+`cloud_cover_low` says how much of the sky is covered below ~3 km, not how
+low: on 2026-12-14 it read 80–100 % at most sectors with the base above
+1 km. The levels themselves aren't kept. NULL means no ceiling below ~3 km.
+
 `hourly` is a deliberate exception to the repo's append-only rule. Keeping
 every run's version of every hour would add about 25,000 rows a day of
 superseded estimates. What is worth keeping from the forecasts is what they
@@ -91,9 +101,18 @@ year took about 2 minutes and 110k rows. Going further back means placing the
 sectors **by date**, because today's points sat far from the 2022 front (see
 Sectors).
 
+**The cloud-base fill** (`--fill-cloud-base-from`, the `fill_cloud_base_from`
+dispatch) is for the hours stored before the cloud base was fetched. A
+backfill can't reach them, because settled rows are never rewritten. The fill
+reads the archive's cloud levels in month-sized requests up to yesterday and
+writes only `hourly.cloud_base`, and only where it is NULL. It leaves the
+snapshots alone, since the archive is not what was forecast at the time. Run
+it once from 2025-10-26. A rerun is harmless: it finds only the clear hours
+still NULL.
+
 **The app copy** (`app_db.sql`, built by `build_app_db.py` in the same job)
 keeps one compact table:
-- only the seven fields the drone rating reads,
+- only the eight fields the drone rating reads,
 - the values as scaled integers,
 - past hours and the current forecast together, with the forecast hours
   flagged.
@@ -113,8 +132,15 @@ thumb and deliberately easy to change.
 - **Drones** (CLI `DRONES`, the strip's cells): small multirotor, FPV and
   light fixed-wing UAVs, judged hour by hour.
   - **One scale for hours and days: `ok` / `limited` / `severe`.** Each hour
-    is graded on wind and gusts, rain, snow, fog or mist, thunderstorms, icing
-    and deep cold.
+    is graded on wind and gusts, rain, snow, fog or mist, low cloud,
+    thunderstorms, icing and deep cold.
+  - **Low cloud** reads the cloud base: limited under 600 m, severe under
+    300 m, and not counted in fog, which already says it. Recon and relay
+    drones work from a few hundred metres up, and under a low deck they come
+    down or fly blind in it. The lines are **provisional**: on the weak SBS
+    days of 2026-12 the share of hours under them tracked SBS's output
+    (r ≈ −0.83 over 13 days) better than the other rules (−0.60). They are to
+    be re-set on the year's backfill.
   - Icing needs liquid water: near-freezing drizzle or rain, or fog at
     −2 °C or colder, not dry snow. Shallow fog just above freezing doesn't
     count (the air a drone flies in is usually warmer than the 2 m reading).

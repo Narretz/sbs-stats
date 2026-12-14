@@ -138,7 +138,9 @@ def test_missing_day_is_none():
 
 def test_hourly_rows_single_and_multi():
     one = series(D, 1)
-    assert report.hourly_rows(payload([one]), 1)[0][5] == one[5]
+    got = report.hourly_rows(payload([one]), 1)[0][5]
+    assert {k: got[k] for k in one[5]} == one[5]
+    assert got["cloud_base"] is None  # no pressure levels in the payload
     two = report.hourly_rows(payload([one, series(D, 1, lambda t: {"precipitation": 1.0})]), 2)
     assert two[1][0]["precipitation"] == 1.0
 
@@ -219,9 +221,12 @@ def test_real_open_meteo_response(capsys):
     The next morning's forecast had dense fog (20–40 m) over the Donbas."""
     path = Path(__file__).parent / "fixtures" / "live-2026-10-10.json"
     saved = json.loads(path.read_text())
+    # Saved before the pressure levels were fetched: those are pinned by
+    # test_ingest's cloud-base tests instead.
     for item in saved["response"]:
         for key in openmeteo.HOURLY:
-            assert all(v is not None for v in item["hourly"][key]), key
+            if key not in openmeteo.CLOUD_FIELDS:
+                assert all(v is not None for v in item["hourly"][key]), key
 
     assert report.main(["--input", str(path), "--json"]) == 0
     data = {s["key"]: s for s in json.loads(capsys.readouterr().out)["sectors"]}

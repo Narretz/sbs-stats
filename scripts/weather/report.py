@@ -107,7 +107,7 @@ def _split_note(s: assess.DaySummary) -> str:
 
 COLUMNS = (
     ("SECTOR", 22), ("TEMP °C", 9), ("PRECIP", 7), ("WIND/GUST", 10),
-    ("VIS km", 7), ("LOW CLD", 8), ("WET72", 6), ("DRONES", 28), ("GROUND", 0),
+    ("VIS km", 7), ("LOW CLD", 8), ("BASE m", 7), ("WET72", 6), ("DRONES", 28), ("GROUND", 0),
 )
 
 
@@ -130,6 +130,7 @@ def render_day(day: date, rows: list[tuple[Sector, assess.DaySummary]]) -> str:
             f"{_f(s.wind_max)}/{_f(s.gust_max)}",
             _vis(s.vis_min),
             _f(s.low_cloud_mean, "{:.0f}%"),
+            _f(s.cloud_base_min),
             _f(s.wet72),
             _drones(s),
             _ground(s),
@@ -147,7 +148,7 @@ def render_day(day: date, rows: list[tuple[Sector, assess.DaySummary]]) -> str:
 
 def render_hourly(sec: Sector, hourly: list[dict], days: list[date], now: datetime | None) -> str:
     lines = [f"── {sec.key} ({sec.near}, {sec.lat:.2f}N {sec.lon:.2f}E) — hour by hour", ""]
-    lines.append("TIME              T°C  APP  PRECIP SNOW  WIND GUST  VIS km LOW% CODE  DRONES")
+    lines.append("TIME              T°C  APP  PRECIP SNOW  WIND GUST  VIS km LOW% BASE m CODE  DRONES")
     for h in hourly:
         t = datetime.fromisoformat(h["time"])
         if t.date() not in days:
@@ -159,7 +160,8 @@ def render_hourly(sec: Sector, hourly: list[dict], days: list[date], now: dateti
             f"{mark}{t:%a %d %H:%M}  {_f(h.get('temperature_2m')):>4} {_f(h.get('apparent_temperature')):>4}"
             f"  {_f(h.get('precipitation'), '{:.1f}'):>6} {_f(h.get('snowfall'), '{:.1f}'):>4}"
             f"  {_f(h.get('wind_speed_10m')):>4} {_f(h.get('wind_gusts_10m')):>4}"
-            f"  {_vis(h.get('visibility')):>6} {_f(h.get('cloud_cover_low')):>4} {_f(h.get('weather_code')):>4}"
+            f"  {_vis(h.get('visibility')):>6} {_f(h.get('cloud_cover_low')):>4} {_f(h.get('cloud_base')):>6}"
+            f" {_f(h.get('weather_code')):>4}"
             f"  {assess.LEVEL_NAME[level]}{' ' + why if why else ''}"
         )
     lines.append("")
@@ -169,7 +171,7 @@ def render_hourly(sec: Sector, hourly: list[dict], days: list[date], now: dateti
 
 HEADER = """FRONTLINE WEATHER · Open-Meteo (best-match model mix) · {stamp} Kyiv
 Model data, not station observations. Drone/ground effects are heuristics — see scripts/weather/assess.py.
-* = bad-weather day (drones SEVERE, mud, or extreme cold). DRONES: OK / LIMITED / SEVERE (a day: ≥6 severe hours = SEVERE, ≥6 limited = LIMITED). PRECIP mm (* incl. snow) · WIND/GUST m/s · WET72 = rain mm over 72 h
+* = bad-weather day (drones SEVERE, mud, or extreme cold). DRONES: OK / LIMITED / SEVERE (a day: ≥6 severe hours = SEVERE, ≥6 limited = LIMITED). PRECIP mm (* incl. snow) · WIND/GUST m/s · BASE = lowest cloud base, – = none below ~3 km · WET72 = rain mm over 72 h
 """
 
 

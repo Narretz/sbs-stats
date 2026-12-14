@@ -8,7 +8,7 @@
 --
 -- Times are Europe/Kyiv local, 'YYYY-MM-DDTHH:MM', exactly as Open-Meteo
 -- returns them with `timezone=Europe/Kyiv` — the same clock the SBS hours run
--- on. Units: °C, mm, cm (snowfall), m (visibility, snow depth), %, m/s,
+-- on. Units: °C, mm, cm (snowfall), m (visibility, snow depth, cloud base), %, m/s,
 -- m³/m³. fetched_at is UTC.
 
 -- The sample points (sectors.py), as placed. `id` is stable and never reused:
@@ -50,6 +50,12 @@ CREATE TABLE IF NOT EXISTS hourly (
     source                  TEXT NOT NULL,  -- 'forecast' (live API) | 'archive' (backfill)
     fetched_at              TEXT NOT NULL,
     settled                 INTEGER NOT NULL DEFAULT 0,
+    -- Cloud base above ground, m — derived at ingest from the pressure-level
+    -- cloud cover (openmeteo.cloud_base), whose raw levels aren't kept. NULL:
+    -- no ceiling below ~3 km, or an hour stored before it was fetched (the
+    -- `fill_cloud_base_from` dispatch fills those; ingest.py). Last in every
+    -- table because older DBs gain it by ALTER TABLE (ingest.connect).
+    cloud_base              REAL,
     PRIMARY KEY (sector, time)
 ) WITHOUT ROWID;
 
@@ -70,6 +76,7 @@ CREATE TABLE IF NOT EXISTS forecast (
     soil_moisture_3_to_9cm  REAL,
     snow_depth              REAL,
     fetched_at              TEXT NOT NULL,
+    cloud_base              REAL,
     PRIMARY KEY (sector, time)
 ) WITHOUT ROWID;
 
@@ -94,6 +101,7 @@ CREATE TABLE IF NOT EXISTS forecast_snapshot (
     soil_moisture_3_to_9cm  REAL,
     snow_depth              REAL,
     fetched_at              TEXT NOT NULL,
+    cloud_base              REAL,           -- never filled from the archive: a forecast in advance or nothing
     PRIMARY KEY (snapshot_date, sector, time)
 ) WITHOUT ROWID;
 
@@ -101,7 +109,7 @@ CREATE TABLE IF NOT EXISTS forecast_snapshot (
 -- did when the numbers look odd.
 CREATE TABLE IF NOT EXISTS runs (
     fetched_at      TEXT PRIMARY KEY,
-    mode            TEXT NOT NULL,      -- 'live' | 'backfill'
+    mode            TEXT NOT NULL,      -- 'live' | 'backfill' | 'fill-cloud-base'
     start_date      TEXT NOT NULL,
     end_date        TEXT NOT NULL,
     hourly_changed  INTEGER NOT NULL,   -- rows inserted or updated in `hourly`

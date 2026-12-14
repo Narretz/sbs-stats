@@ -26,9 +26,11 @@ export interface WeatherHour {
   visibility: number | null;      // m
   wind_speed_10m: number | null;  // m/s
   wind_gusts_10m: number | null;  // m/s
+  /** m above ground; null: no ceiling below ~3 km, or not fetched for that hour. */
+  cloud_base: number | null;
 }
 
-export type Reason = "wind" | "thunderstorm" | "snow" | "rain" | "fog" | "mist" | "cold" | "icing";
+export type Reason = "wind" | "thunderstorm" | "snow" | "rain" | "fog" | "mist" | "low cloud" | "cold" | "icing";
 
 export interface HourRating {
   level: Level;
@@ -65,6 +67,13 @@ export function droneHour(h: WeatherHour): HourRating {
   const isFog = (code != null && FOG.has(code)) || (vis != null && vis < D.vis_severe);
   if (isFog) add(SEVERE, "fog");
   else if (vis != null && vis < D.vis_degraded) add(DEGRADED, "mist");
+
+  // In fog the ceiling is the ground, and "fog" already says so.
+  const base = h.cloud_base;
+  if (base != null && !isFog) {
+    if (base < D.cloud_base_severe) add(SEVERE, "low cloud");
+    else if (base < D.cloud_base_degraded) add(DEGRADED, "low cloud");
+  }
 
   const temp = h.temperature_2m;
   if (temp != null) {
