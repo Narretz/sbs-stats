@@ -77,7 +77,7 @@ export function CitCiviliansDailyPage({ refreshKey }: Props) {
   const [territory, setTerritory] = useState<CitTerritoryDailyRow[]>([]);
   const [sources, setSources] = useState<Map<string, SheetSource[]>>(new Map());
   const [globalStats, setGlobalStats] = useState<CitGlobalStats>({} as CitGlobalStats);
-  const [territoryStats, setTerritoryStats] = useState<{ all?: Stat }>({});
+  const [territoryStats, setTerritoryStats] = useState<Partial<Record<"uaControlled" | "ruControlled" | "all", Stat>>>({});
   const [hasData, setHasData] = useState(false);
 
   const updateDays = (d: DayOption) => {
@@ -98,7 +98,11 @@ export function CitCiviliansDailyPage({ refreshKey }: Props) {
     const today = mskToday();
     const span = Temporal.PlainDate.from(dataWindow.minDate).until(Temporal.PlainDate.from(today)).days + 1;
     const all = queryTerritoryDaily(span, today);
-    setTerritoryStats({ all: maxMedian(all.map((r) => stackTotal(r, ["uaControlled", "ruControlled"] as const))) });
+    setTerritoryStats({
+      uaControlled: maxMedian(all.map((r) => r.uaControlled)),
+      ruControlled: maxMedian(all.map((r) => r.ruControlled)),
+      all: maxMedian(all.map((r) => stackTotal(r, ["uaControlled", "ruControlled"] as const))),
+    });
   }, [loadState, dataWindow.minDate, queryTerritoryDaily, refreshKey]);
 
   // Ranked, every day from the first up to the window's end (utils/barOrder).

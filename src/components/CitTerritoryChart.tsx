@@ -34,7 +34,7 @@ export function CitTerritoryChart({ data, granularity, globalStats, wfull, cavea
   // scope.
   globalStats?: Partial<Record<Band | "all", Stat>>;
   wfull?: boolean;
-  // A line under the legend, for a page that has no room for the monthly
+  // A line under the header, for a page that has no room for the monthly
   // page's paragraph on how far the breakdown can be trusted.
   caveat?: ReactNode;
   // Each day's report post, linked in the pinned sheet (daily page).
@@ -91,8 +91,8 @@ export function CitTerritoryChart({ data, granularity, globalStats, wfull, cavea
         dailyMedian: med?.total ?? null,
         vsPrev: change((x) => [x.uaControlled, x.occupiedUkraine, x.russia], !isDaily(row) ? row.projection?.total : undefined),
       },
-      line("Ukrainian-controlled", c.territoryUaControlled, o.uaControlled, { separatorAbove: true, dailyMedian: med?.uaControlled ?? null, vsPrev: change((x) => x.uaControlled) }),
-      line("Russian-controlled", c.territoryRuControlled, ruControlled, { dailyMedian: med?.ruControlled ?? null, vsPrev: change((x) => [x.occupiedUkraine, x.russia]) }),
+      line("UA-controlled", c.territoryUaControlled, o.uaControlled, { separatorAbove: true, dailyMedian: med?.uaControlled ?? null, vsPrev: change((x) => x.uaControlled) }),
+      line("RU-controlled", c.territoryRuControlled, ruControlled, { dailyMedian: med?.ruControlled ?? null, vsPrev: change((x) => [x.occupiedUkraine, x.russia]) }),
       // The halves of the band above, indented by their labels rather than by
       // layout — the table has no nesting, and inventing one here would cost
       // more than it explains.
@@ -109,21 +109,19 @@ export function CitTerritoryChart({ data, granularity, globalStats, wfull, cavea
     return { rows, footer, minWidth: 340, extraColumns: ["Killed", "Injured"] };
   };
 
-  // Ukrainian-controlled on the bottom: it is ~73% of the total, so putting it
-  // at the baseline keeps the smaller band's own variation readable along a
-  // flat edge instead of riding on a much larger one.
+  // RU-controlled on the bottom: it is the smaller band (~27% of the total),
+  // so the baseline keeps its own variation readable along a flat edge
+  // instead of riding on a much larger one.
   return (
     <CitStackedChart<Band, Row>
       title="Casualties by controlling side"
       data={data}
       granularity={granularity}
       series={[
-        { key: "uaControlled", label: "Ukrainian-controlled", color: c.territoryUaControlled },
-        { key: "ruControlled", label: "Russian-controlled (occupied Ukraine + Russia)", color: c.territoryRuControlled },
+        { key: "ruControlled", label: "RU-controlled", color: c.territoryRuControlled },
+        { key: "uaControlled", label: "UA-controlled", color: c.territoryUaControlled },
       ]}
       describe={describe}
-      header="legend"
-      totalLabel="BOTH SIDES"
       globalStats={globalStats}
       caveat={caveat}
       wfull={wfull}

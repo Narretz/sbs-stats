@@ -1398,8 +1398,8 @@ export const CIT_METRIC_KEYS = ["killed", "injured"] as const;
 export type CitMetricKey = (typeof CIT_METRIC_KEYS)[number];
 
 export const CIT_METRIC_LABELS: Record<CitMetricKey, string> = {
-  killed: "Civilians killed",
-  injured: "Civilians injured",
+  killed: "Killed",
+  injured: "Injured",
 };
 
 export type CitDailyRow = {

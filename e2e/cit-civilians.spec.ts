@@ -49,9 +49,9 @@ test.describe("CIT daily page", () => {
   test("renders the controlling-side chart, then the stacked headline chart", async ({ page }) => {
     const ids = await page.locator(".chart-card").evaluateAll((els) => els.map((e) => e.id));
     expect(ids).toEqual([SIDE.slice(1), ALL.slice(1)]);
-    // Both are CitStackedChart, so both draw the median of their stack.
-    await expect(page.locator(SIDE).getByText(/~ MED BOTH SIDES \d/)).toBeVisible();
-    await expect(page.locator(ALL).getByText(/~ MED KILLED \+ INJURED \d/)).toBeVisible();
+    // Both are CitStackedChart, so both head their series with the stack's.
+    await expect(page.locator(SIDE).getByText("● Overall", { exact: true })).toBeVisible();
+    await expect(page.locator(ALL).getByText("● Overall", { exact: true })).toBeVisible();
   });
 
   test("TOTAL counts the weekend report once, in either stat scope", async ({ page }) => {
@@ -79,8 +79,8 @@ test.describe("CIT daily page", () => {
     const tip = await tooltipAt(page, page.locator(SIDE), "2026-01-10/11");
     // Total, then killed and injured, per side.
     expect(tip).toMatch(/Total\s+46\s+6\s+40/);
-    expect(tip).toMatch(/Ukrainian-controlled\s+34\s+4\s+30/);
-    expect(tip).toMatch(/Russian-controlled\s+12\s+2\s+10/);
+    expect(tip).toMatch(/UA-controlled\s+34\s+4\s+30/);
+    expect(tip).toMatch(/RU-controlled\s+12\s+2\s+10/);
     expect(tip).toMatch(/occupied Ukraine\s+5\s+1\s+4/);
   });
 });
@@ -94,8 +94,21 @@ test.describe("CIT monthly page", () => {
     const tip = await tooltipAt(page, card, "2026-01");
     // Killed: 2+3+1+2+4 and 2+2; injured: 6+15+9+10+30 and 13+11.
     expect(tip).toMatch(/Total\s+110\s+16\s+94/);
-    expect(tip).toMatch(/Ukrainian-controlled\s+82\s+12\s+70/);
-    expect(tip).toMatch(/Russian-controlled\s+28\s+4\s+24/);
+    expect(tip).toMatch(/UA-controlled\s+82\s+12\s+70/);
+    expect(tip).toMatch(/RU-controlled\s+28\s+4\s+24/);
+  });
+
+  test("the controlling-side header totals each side, then both", async ({ page }) => {
+    await page.goto(MONTHLY);
+    const card = page.locator(SIDE);
+    await expect(card.getByText("● Overall", { exact: true })).toBeVisible();
+    const labels = await card.getByText(/^● /).allTextContents();
+    expect(labels).toEqual(["● UA-controlled", "● RU-controlled", "● Overall"]);
+    const [ua, ru, total] = (await card.getByText(/^Σ TOTAL [\d,]+$/).allTextContents())
+      .map((x) => Number(x.replace(/\D/g, "")));
+    expect(ru).toBeGreaterThan(0);
+    expect(ua).toBeGreaterThan(0);
+    expect(ru + ua).toBe(total);
   });
 
   test("the stacked headline chart sums each month's reports", async ({ page }) => {
@@ -105,7 +118,7 @@ test.describe("CIT monthly page", () => {
     expect(ids).toEqual([SIDE.slice(1), ALL.slice(1)]);
     // January's headline killed: 2+4+1+3+6 (the weekend report once).
     const tip = await tooltipAt(page, page.locator(ALL), "2026-01");
-    expect(tip).toMatch(/Civilians killed\s+16/);
+    expect(tip).toMatch(/Killed\s+16/);
     expect(tip).toMatch(/Total\s+\d+/);
   });
 });

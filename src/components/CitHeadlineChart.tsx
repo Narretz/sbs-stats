@@ -113,8 +113,6 @@ export function CitHeadlineChart({ title, data, granularity, globalStats, wfull,
       granularity={granularity}
       series={series}
       describe={describe}
-      header="stats"
-      totalLabel="KILLED + INJURED"
       globalStats={globalStats}
       wfull={wfull}
       sourcesByDate={sourcesByDate}

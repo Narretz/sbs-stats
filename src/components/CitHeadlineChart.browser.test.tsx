@@ -94,8 +94,8 @@ describe("CitHeadlineChart — the weekend report", () => {
     expect(tips[0]).toBe(tips[1]);
     // The report's own figures, not the per-day average the bar is drawn at.
     expect(tips[0]).toMatch(/Total\s+46/);
-    expect(tips[0]).toMatch(/Civilians injured\s+40/);
-    expect(tips[0]).toMatch(/Civilians killed\s+6/);
+    expect(tips[0]).toMatch(/Injured\s+40/);
+    expect(tips[0]).toMatch(/Killed\s+6/);
     expect(tips[0]).toContain("One 48-hour report");
     expect(tips[0]).toContain("daily average: 3 killed, 20 injured.");
   });
@@ -110,7 +110,7 @@ describe("CitHeadlineChart — the weekend report", () => {
 
     await page.getByRole("button", { name: "Next point" }).click();
     expect(sheetLabel()).toBe("2026-01-10/11");
-    await expect.element(page.getByRole("region")).toMatchTextContent(/Civilians killed\s*6/);
+    await expect.element(page.getByRole("region")).toMatchTextContent(/Killed\s*6/);
     await page.getByRole("button", { name: /Sources \(1\)/ }).click();
     expect([...doc.querySelectorAll(".chart-sheet-sources a")].map((a) => a.getAttribute("href"))).toEqual([POST.href]);
 

@@ -65,11 +65,6 @@ interface Props<K extends string, Row extends CitStackRowBase & Partial<Record<K
   // The hovered row's tooltip, minus its header — the date (and a month's
   // projection basis), which is the same for every use and set here.
   describe: (row: Row, label: string) => Omit<TooltipDescriptor, "header">;
-  // "stats": each series with its MAX / MED / TOTAL, for figures that are
-  // counts in their own right. "legend": swatches only.
-  header: "stats" | "legend";
-  // What the median line's total is, for its entry in the header.
-  totalLabel: string;
   // Whole-dataset stats per series and for their sum (`all`), for the "all"
   // scope; a missing one falls back to the window's.
   globalStats?: Partial<Record<K | "all", Stat>>;
@@ -82,7 +77,7 @@ interface Props<K extends string, Row extends CitStackRowBase & Partial<Record<K
 }
 
 export function CitStackedChart<K extends string, Row extends CitStackRowBase & Partial<Record<K, number | null>>>({
-  title, data, granularity, series, describe, header, totalLabel, globalStats, caveat, wfull, sourcesByDate,
+  title, data, granularity, series, describe, globalStats, caveat, wfull, sourcesByDate,
 }: Props<K, Row>) {
   const { theme: t } = useTheme();
   const { scope } = useStatScope();
@@ -141,30 +136,22 @@ export function CitStackedChart<K extends string, Row extends CitStackRowBase & 
     return (date: string) => byDate.get(date) ?? date;
   }, [bars]);
 
-  const top = [...series].reverse();
+  // Each series top to bottom, as stacked, then the stack itself — whose
+  // median is the line drawn across the chart.
+  const groups: { key: string; label: string; color: string; medColor: string; st: Stat }[] = [
+    ...[...series].reverse().map((s) => ({ key: s.key, label: s.label, color: s.color, medColor: s.color, st: stat(s.key) })),
+    { key: "all", label: "Overall", color: t.text, medColor: c.medReference, st: stat("all") },
+  ];
   const headerRow = (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: header === "stats" ? 12 : "6px 16px", marginBottom: 10, fontFamily: FONTS.mono, fontSize: header === "stats" ? 11 : 10 }}>
-      {header === "stats"
-        ? top.map((s, i) => {
-            const st = stat(s.key);
-            return (
-              <span key={s.key} style={{ display: "contents" }}>
-                <span style={{ color: s.color, marginLeft: i > 0 ? 8 : 0 }}>● {s.label}</span>
-                <span style={{ color: s.color }}>▲ MAX {fmtCount(st.max)}</span>
-                <span style={{ color: s.color, opacity: 0.7 }}>~ MED {fmtCount(st.median)}</span>
-                <span style={{ color: s.color, opacity: 0.7 }}>Σ TOTAL {fmtCount(st.total)}</span>
-              </span>
-            );
-          })
-        : series.map((s) => <span key={s.key} style={{ color: s.color }}>■ {s.label}</span>)}
-      <span style={{ color: c.medReference, marginLeft: header === "stats" ? 8 : 0 }}>
-        ~ MED {totalLabel} {fmtCount(stat("all").median)}
-      </span>
-      {hasProjection && (
-        <span style={{ color: t.textMuted, marginLeft: header === "stats" ? 8 : 0 }}>
-          <span style={{ color: c.stackProjected }}>■</span> Projected (month in progress)
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10, fontFamily: FONTS.mono, fontSize: 11 }}>
+      {groups.map((g, i) => (
+        <span key={g.key} style={{ display: "contents" }}>
+          <span style={{ color: g.color, marginLeft: i > 0 ? 8 : 0 }}>● {g.label}</span>
+          <span style={{ color: g.color }}>▲ MAX {fmtCount(g.st.max)}</span>
+          <span style={{ color: g.medColor, opacity: 0.7 }}>~ MED {fmtCount(g.st.median)}</span>
+          <span style={{ color: g.color, opacity: 0.7 }}>Σ TOTAL {fmtCount(g.st.total)}</span>
         </span>
-      )}
+      ))}
     </div>
   );
 

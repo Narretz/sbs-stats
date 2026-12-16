@@ -90,6 +90,8 @@ export function CitCiviliansMonthlyPage({ refreshKey }: Props) {
 
   // Every month's, not the window's, for the "all" scope.
   const territoryStats = useMemo(() => ({
+    uaControlled: maxMedian(territory.map((r) => r.uaControlled)),
+    ruControlled: maxMedian(territory.map((r) => r.ruControlled)),
     all: maxMedian(territory.map((r) => stackTotal(r, ["uaControlled", "ruControlled"] as const))),
   }), [territory]);
 
@@ -135,10 +137,8 @@ export function CitCiviliansMonthlyPage({ refreshKey }: Props) {
       </ChartGrid>
 
       <p style={{ fontFamily: FONTS.mono, fontSize: 11, lineHeight: 1.6, color: t.textMuted, margin: "18px 2px 10px" }}>
-        The split above sums killed and injured together, since the question it
-        answers is <i>where</i> rather than <i>how</i>, and keeps occupied and
-        government-held parts of the same oblast apart, because they are
-        different places. It is a <b style={{ color: t.text }}>secondary</b>{" "}
+        The split above sums killed and injured together, and keeps occupied and
+        government-held parts of the same oblast apart. It is a <b style={{ color: t.text }}>secondary</b>{" "}
         reading of each report's per-region lines; the chart below is each
         report's own headline — the total CIT states in its closing sentence.
         {recon.reports > 0 && (
@@ -153,7 +153,7 @@ export function CitCiviliansMonthlyPage({ refreshKey }: Props) {
         )}{" "}
         So the split is good to about a percent in aggregate but rarely exact on
         any one day — older posts describe casualties in free prose, and some
-        posts simply disagree with themselves. Read it as a shape, not a count.
+        posts simply disagree with themselves.
       </p>
       <ChartGrid>
         <CitHeadlineChart title="All civilian casualties" data={stackRows} granularity="monthly" globalStats={stackStats} wfull />
