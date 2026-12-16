@@ -597,7 +597,7 @@ export function HomePage({ onGoToSite }: Props) {
       <main style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 20px 64px" }}>
         <div style={{ marginBottom: 24 }}>
           <h1 style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 26, color: t.text, margin: 0 }}>
-            Combined Charts
+            Russia-Ukraine War Statistics
           </h1>
           <p style={{ fontFamily: FONTS.mono, fontSize: 11, color: t.textMuted, marginTop: 6, maxWidth: 720 }}>
             {showingDefaults && "Currently showing the default charts. "}Pick any combination of metrics across the data sources. Each chart has its own granularity and time window — switch a chart to Weekly to set daily sources against the President's weekly strike tally, or to Monthly for longer trends.
