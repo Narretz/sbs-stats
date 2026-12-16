@@ -110,7 +110,7 @@ export function UaLossesRuModMonthlyPage({ refreshKey }: Props) {
   return (
     <PageScaffold
       title={siteTitle("ua-losses-ru-mod-john-felix", "Monthly")}
-      description={<>Monthly sums of the Ukrainian losses claimed by the Russian Ministry of Defence · compiled by John Felix (<a href="https://x.com/NedSnow2019" rel="nofollow external" target="_blank">@NedSnow2019</a>) from the MoD's reports · Russian claims, unverified</>}
+      description={<>Monthly sums of the Ukrainian losses claimed by the Russian Ministry of Defence · compiled by John Felix (<a href="https://x.com/NedSnow2019" rel="nofollow external" target="_blank">@NedSnow2019</a>) in a <a href="https://docs.google.com/spreadsheets/d/1U1kZiRglakIO_rfyYaR2cNaD2DUNCGKWv60iDPspgFs" rel="nofollow external" target="_blank">Google Sheet</a> from the MoD's reports · Russian claims, unverified</>}
       dataWindow={<DataWindow minDate={dataWindow.minDate} maxDate={dataWindow.maxDate} mode="ua-losses-ru-mod" />}
       // No window picker → no scope toggle either; see StatScopeToggle.
       controls={yr.hidden ? undefined : (

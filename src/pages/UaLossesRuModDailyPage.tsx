@@ -174,7 +174,7 @@ export function UaLossesRuModDailyPage({ refreshKey }: Props) {
     <PageScaffold
       headerVariant="block"
       title={siteTitle("ua-losses-ru-mod-john-felix", "Daily")}
-      description={<>Ukrainian losses claimed by the Russian Ministry of Defence · the MoD's own running totals, diffed, each report dated to the day before (it covers the 24 hours to its morning) · compiled by John Felix (<a href="https://x.com/NedSnow2019" rel="nofollow external" target="_blank">@NedSnow2019</a>) from the MoD's reports · Russian claims, unverified</>}
+      description={<>Ukrainian losses claimed by the Russian Ministry of Defence · the MoD's own running totals, diffed, each report dated to the day before (it covers the 24 hours to its morning) · compiled by John Felix (<a href="https://x.com/NedSnow2019" rel="nofollow external" target="_blank">@NedSnow2019</a>) in a <a href="https://docs.google.com/spreadsheets/d/1U1kZiRglakIO_rfyYaR2cNaD2DUNCGKWv60iDPspgFs" rel="nofollow external" target="_blank">Google Sheet</a> from the MoD's reports · Russian claims, unverified</>}
       dataWindow={<DataWindow minDate={dataWindow.minDate} maxDate={dataWindow.maxDate} mode="ua-losses-ru-mod" />}
       controls={<>
         <DayRangeSelect options={DAY_OPTIONS} value={days} onChange={updateDays} endDate={endDate} />
