@@ -1005,12 +1005,28 @@ def parse_summary(text: str, msg: Message) -> DailySummary | None:
     # Unanchored it pulled 80 per-direction counts in as daily totals. The
     # long form keeps its original unanchored patterns as the fallback, so no
     # report that resolved before resolves differently now.
+    #
+    # A number word with an apostrophe ("дев’ять", msg 43217) gets a branch of
+    # its own: `\w+` stops at the apostrophe, captures "дев", and the report
+    # stores no count. It is deliberately narrower than the plain word branch
+    # it follows, so that no report that resolved before resolves differently:
+    # aggregate paragraphs only, and not a line opening with "Також", which in
+    # every archived hit (3 posts) continues the sector paragraph above it
+    # ("Також ворог завдав п’ять авіаударів у районі Гродівки"). The
+    # unanchored fallback keeps `\w+` for the same reason — all 22 archived
+    # "п’ять/дев’ять авіаційних ударів" it would newly read are Kursk /
+    # North-Slobozhansky sector counts in 16:00 reports.
     _AIR_LONG = r"авіаційн\w*\s*удар"
     _AIR = rf"(?:{_AIR_LONG}|авіаудар)"
+    _AGG_LEAD_NO_CONT = _AGG_LEAD.replace(r"(?:^|\n)", r"(?:^|\n)(?!\s*Також)", 1)
     s.air_strikes = _extract_count(
         text,
         rf"{_AGG_LEAD}(\d[\d\s]*\d|\d)\s*{_AIR}",
         rf"{_AGG_LEAD}завдав\s+(\w+)\s+{_AIR}",
+    ) or _extract_count(
+        text,
+        None,
+        rf"{_AGG_LEAD_NO_CONT}завдав\s+(\w+['ʼ’]\w+)\s+{_AIR}",
     ) or _extract_count(
         text,
         rf"(\d[\d\s]*\d|\d)\s*{_AIR_LONG}",

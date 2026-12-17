@@ -960,6 +960,47 @@ class TestMetrics:
         s = self._parse("Вчора загарбники завдали 41 авіаційниого удару.")
         assert s.air_strikes == 41
 
+    def test_air_strikes_number_word_with_an_apostrophe(self):
+        # msg 43217 (22:00 16.12.2026) — "дев’ять" carries a typographic
+        # apostrophe, and a bare `\w+` capture stopped at it, so the 22:00
+        # report stored no air-strike count. Every apostrophe variant the
+        # channel uses must read the same.
+        for apos in ("’", "'", "ʼ"):
+            body = (
+                f"Противник завдав дев{apos}ять авіаційних ударів, скинув 21 "
+                "керовану авіабомбу."
+            )
+            assert self._parse(body).air_strikes == 9, body
+
+    def test_air_strikes_apostrophe_word_not_taken_from_a_sector_paragraph(self):
+        # msg 23106 (16:00 14.04.2025) — the archive's apostrophe number words
+        # before "авіаційних ударів" are all sector counts like this one. The
+        # aggregate branch excludes a Kursk paragraph; the unanchored fallback
+        # must not read it instead, or 9 becomes the day's total.
+        text = (
+            "Оперативна інформація станом на 16:00 14.04.2025 щодо російського вторгнення\n"
+            "Загалом з початку доби відбулося 70 бойових зіткнень.\n"
+            "На Курському напрямку з початку доби відбулося 12 боїв, три з яких "
+            "тривають дотепер. Крім того, ворог завдав дев’ять авіаційних ударів, "
+            "скинувши 23 керовані бомби.\n"
+            "На Покровському напрямку відбито атаки."
+        )
+        assert gs.parse_summary(text, _msg(text)).air_strikes is None
+
+    def test_air_strikes_apostrophe_word_not_taken_from_a_continuation_line(self):
+        # msg 16485 (16:00 03.08.2024) — a "Також …" line carries on the sector
+        # paragraph above it, so its "п’ять авіаударів" is Pokrovsk's, not the
+        # day's. Every archived apostrophe hit on an aggregate-looking line is
+        # this shape.
+        text = (
+            "Оперативна інформація станом на 16:00 03.08.2024 щодо російського вторгнення\n"
+            "Загалом з початку доби відбулося 80 бойових зіткнень.\n"
+            "На Покровському напрямку Сили оборони відбили 16 атак.\n"
+            "Також ворог завдав п’ять авіаударів у районі Гродівки.\n"
+            "На Курахівському напрямку відбито атаки."
+        )
+        assert gs.parse_summary(text, _msg(text)).air_strikes is None
+
     def test_air_strikes_contraction_not_taken_from_a_direction_paragraph(self):
         # The contraction is also how per-direction paragraphs phrase it, so
         # it is read only from an aggregate paragraph. Here the only
