@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One compact digest of everything CI reported in a recent window.
+r"""One compact digest of everything CI reported in a recent window.
 
 Written for the daily triage routine (see `.claude/skills/ci-triage/SKILL.md`),
 which has to answer "what did CI find, and is any of it actionable" without
