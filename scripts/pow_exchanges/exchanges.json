@@ -3077,6 +3077,78 @@
      "quote": "270 российских военнослужащих возвращены с подконтрольной киевскому режиму территории Взамен переданы 270 военнопленных ВСУ."
     }
    ]
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "exchange",
+   "ua_received": 500,
+   "ua_received_civilians": 0,
+   "ru_received": 500,
+   "ru_received_civilians": 0,
+   "ua_reported_by": "UA coordination HQ",
+   "ru_reported_by": "RU MoD",
+   "deal": "Abu Dhabi, December 2026",
+   "mediator": "USA, UAE",
+   "koord_number": 78,
+   "status": "confirmed",
+   "sources": [
+    {
+     "via": "Koord_shtab (Telegram)",
+     "url": "https://t.me/Koord_shtab/24337",
+     "published_at": "2026-12-15T15:01:24+00:00",
+     "covers": [
+      "ua_received",
+      "ua_received_civilians"
+     ],
+     "quote": "Сьогодні відбувся перший етап 78-го комбінованого обміну військовополоненими. … визволено з російського полону першу групу - 500 Захисників. Додому повернулися військовослужбовці ЗСУ"
+    },
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/69919",
+     "published_at": "2026-12-15T14:15:17+00:00",
+     "covers": [
+      "ru_received",
+      "ru_received_civilians"
+     ],
+     "quote": "С подконтрольной киевскому режиму территории возвращены 500 российских военнослужащих. Взамен переданы 500 военнопленных ВСУ."
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "kind": "exchange",
+   "ua_received": 502,
+   "ua_received_civilians": 0,
+   "ru_received": 502,
+   "ru_received_civilians": 0,
+   "ua_reported_by": "UA coordination HQ",
+   "ru_reported_by": "RU MoD",
+   "deal": "Abu Dhabi, December 2026",
+   "mediator": "USA, UAE",
+   "koord_number": 78,
+   "status": "confirmed",
+   "sources": [
+    {
+     "via": "Koord_shtab (Telegram)",
+     "url": "https://t.me/Koord_shtab/24354",
+     "published_at": "2026-12-16T13:37:38+00:00",
+     "covers": [
+      "ua_received",
+      "ua_received_civilians"
+     ],
+     "quote": "Сьогодні відбувся другий етап 78-го комбінованого обміну полоненими … повернуто з полону ще 502 Оборонців. ➡️Додому повертаються представники Сухопутних військ"
+    },
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/69942",
+     "published_at": "2026-12-16T12:48:48+00:00",
+     "covers": [
+      "ru_received",
+      "ru_received_civilians"
+     ],
+     "quote": "С подконтрольной киевскому режиму территории возвращены 502 российских военнослужащих. Взамен переданы 502 военнопленных ВСУ."
+    }
+   ]
   }
  ]
 }
