@@ -1828,6 +1828,13 @@ def parse_directions(text: str, msg: Message, report_date: str) -> list[Directio
         # it and _ua_word_to_num bails on the trailing non-number; the
         # optional `(?:ворож\w+\s+)?` in each noun anchor absorbs it instead.
         _NUMWORD = r"[\w'ʼ’]+(?:\s+(?!ворож)[\w'ʼ’]+)?"
+        # "N разів" counts whatever verb follows it, and that can be shelling:
+        # "здійснив чотири атаки, … та 159 разів обстріляв позиції" (msg
+        # 43268) gave the direction 159 attacks instead of 4, digits being
+        # tried before words, and the global total was then cleared as
+        # impossible.
+        _NOT_SHELLED = r"(?!\s+обстріл)"
+        _TIMES = r"раз(?:ів|и)" + _NOT_SHELLED
         if no_activity:
             attacks = None
         else:
@@ -1841,7 +1848,7 @@ def parse_directions(text: str, msg: Message, report_date: str) -> list[Directio
                 # An optional "ворож…" adjective may sit between the number and
                 # the noun ("12 ворожих атак", "34 ворожі штурми").
                 r"(\d[\d\s]*\d|\d)\s*(?:ворож\w+\s+)?"
-                r"(?:штурм|атак|бойов|боєзіткнен|наступальн|раз(?:ів|и)|спроб)",
+                r"(?:штурм|атак|бойов|боєзіткнен|наступальн|" + _TIMES + r"|спроб)",
                 # Verb + NUMWORD + noun. Stems are chosen so `\w*` covers
                 # every past-tense gender/number form:
                 # - Past-tense root of "відбити" (repel) is "відбил-" for
@@ -1862,7 +1869,7 @@ def parse_directions(text: str, msg: Message, report_date: str) -> list[Directio
                 r"(?:відбил|відбито|відбив|відбул|здійсн|штурмува|атакува|"
                 r"наступа|намага|спробува|зупин|зафіксов|провів|провел)\w*\s+"
                 r"(" + _NUMWORD + r")\s+(?:ворож\w+\s+)?"
-                r"(?:штурм|атак|бойов|боєзіткнен|наступальн|раз(?:ів|и)|спроб)",
+                r"(?:штурм|атак|бойов|боєзіткнен|наступальн|" + _TIMES + r"|спроб)",
             )
             if attacks is None:
                 # Subject-first shape used by the channel when the verb
@@ -1908,7 +1915,7 @@ def parse_directions(text: str, msg: Message, report_date: str) -> list[Directio
                     anchor_sentence,
                     None,
                     r"(" + _NUMWORD + r")\s+(?:ворож\w+\s+)?"
-                    r"(?:штурм|атак|бойов|боєзіткнен|наступальн|раз(?:ів|и)|спроб)\w*"
+                    r"(?:штурм|атак|бойов|боєзіткнен|наступальн|" + _TIMES + r"|спроб)\w*"
                     r"(?![\w\s]{0,30}трива)",
                 )
             if attacks is None:
@@ -1973,8 +1980,8 @@ def parse_directions(text: str, msg: Message, report_date: str) -> list[Directio
                 if attacks is None:
                     attacks = _extract_count(
                         anchor_sentence,
-                        r"(\d[\d\s]*\d|\d)\s+раз(?:ів|и)?\b",
-                        r"(" + _NUMWORD + r")\s+раз(?:ів|и)?\b",
+                        r"(\d[\d\s]*\d|\d)\s+раз(?:ів|и)?\b" + _NOT_SHELLED,
+                        r"(" + _NUMWORD + r")\s+раз(?:ів|и)?\b" + _NOT_SHELLED,
                     )
             if attacks is None:
                 # The 2024 running-total register: rather than "N assaults", the
