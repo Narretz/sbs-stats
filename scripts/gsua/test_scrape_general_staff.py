@@ -1828,6 +1828,23 @@ class TestDirections:
         pokrovsk = next(d for d in dirs if d.direction == "Pokrovsk")
         assert pokrovsk.attacks == 25
 
+    def test_shelling_count_is_not_read_as_attacks(self):
+        # msg 43268 (08:00, 2026-12-24): the direction's paragraph carries its
+        # shelling count in the same "N разів" form as an assault count. The
+        # position-free digit branch read 159 shellings as 159 attacks, which
+        # beat the global 132 bойові зіткнення and got the correct global
+        # nulled by the impossibility check. "обстріляв" is shelling, not an
+        # assault; the attack count is the word-form "чотири атаки".
+        text = _wrap_evening(
+            "На Північно-Слобожанському напрямку минулої доби агресор здійснив "
+            "чотири атаки, завдав семи авіаударів, скинувши шістнадцять "
+            "керованих авіабомб, та 159 разів обстріляв позиції наших військ і "
+            "населені пункти."
+        )
+        dirs = gs.parse_directions(text, _msg(text), "2026-12-23")
+        ns = next(d for d in dirs if d.direction == "N-Slobozhanshchyna")
+        assert ns.attacks == 4
+
     def test_leading_number_does_not_leak_across_directions(self):
         # Sanity: if a leading-number sentence anchors on X's direction,
         # the NEXT direction Y's backwards-scan must not reach past X's
