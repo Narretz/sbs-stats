@@ -146,6 +146,10 @@ MUNITION_GROUPS: dict[str, str | None] = {
     "unspecified cruise missiles": "cruise",
     "long-range cruise missile": "cruise",
     "rusty dagger cruise missile": "cruise",
+    # The MoD's "управляемые ракеты большой дальности". In every earlier post in
+    # ru-mod-ad.db the phrase goes with «Нептун»; Flamingos are "крылатые",
+    # ATACMS and Grom "оперативно-тактические".
+    "long-range guided missiles": "cruise",
     "atacms": "ballistic",
     "tochka-u": "ballistic",
     "hrim-2 grom-2": "ballistic",

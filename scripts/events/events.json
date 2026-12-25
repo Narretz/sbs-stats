@@ -1,0 +1,366 @@
+{
+ "_doc": {
+  "what": "Hand-curated noteworthy events and campaigns of the war, to be shown alongside the charts. NOT a scrape: this file is edited by hand. See scripts/events/README.md.",
+  "fields": {
+   "id": "Stable unique slug: type, year-month, name.",
+   "type": "ceasefire, the only type so far.",
+   "name": "Short label for a chart marker.",
+   "start / end": "Instants with a UTC offset, as announced (Moscow time so far). end is exclusive: '24:00 on 7 January' is 2023-01-08T00:00:00+03:00.",
+   "declared_by": "Who declared or proposed it: RU | UA | US.",
+   "agreement": "unilateral (the other side did not join) | reciprocated (declared by one side, the other said it would mirror it) | agreed (both sides accepted the same terms). About what was announced, not whether it held.",
+   "mediator": "Who brokered it; null when nobody did.",
+   "scope": "What was to stop, as announced; null when the sources here don't say.",
+   "summary": "Reader-facing text for the detail popout.",
+   "notes": "Curation notes, not for display; null when there are none.",
+   "sources[]": "{ via, url, published_at, covers, quote }: quote is verbatim; covers lists the fields the source supports."
+  },
+  "todo": [
+   "Two more holiday ceasefires are agreed on the terms of ceasefire-2026-12-christmas; add each once it starts. New Year: 2026-12-31T00:01+03:00 to 2027-01-02T00:01+03:00. Orthodox Christmas: 2027-01-06T00:01+03:00 to 2027-01-08T00:01+03:00 (https://t.me/mod_russia/69881, https://t.me/GeneralStaffZSU/43265).",
+   "Partial truces are not collected yet, e.g. the energy truces of spring 2025 and October 2026."
+  ]
+ },
+ "events": [
+  {
+   "id": "ceasefire-2023-01-orthodox-christmas",
+   "type": "ceasefire",
+   "name": "Orthodox Christmas ceasefire 2023",
+   "start": "2023-01-06T12:00:00+03:00",
+   "end": "2023-01-08T00:00:00+03:00",
+   "declared_by": [
+    "RU"
+   ],
+   "agreement": "unilateral",
+   "mediator": null,
+   "scope": "Front line",
+   "summary": "36-hour ceasefire declared by Putin. Ukraine dismissed it as a manipulation. Wagner, storming Bakhmut at the time, ignored it, and Rosstat data shows no drop in Russian deaths.",
+   "notes": null,
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/23216",
+     "published_at": "2023-01-05T15:27:09+00:00",
+     "covers": [
+      "start",
+      "end",
+      "declared_by",
+      "scope"
+     ],
+     "quote": "ввести с 12.00 6 января 2023 года до 24.00 7 января 2023 года режим прекращения огня по всей линии боевого соприкосновения сторон на Украине"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/4669",
+     "published_at": "2023-01-06T16:07:54+00:00",
+     "covers": [
+      "agreement"
+     ],
+     "quote": "Російська пропозиція «припинення вогню» – це маніпуляція"
+    },
+    {
+     "via": "Mediazona",
+     "url": "https://en.zona.media/article/2026/12/13/ceasefires",
+     "published_at": "2026-12-13",
+     "covers": [
+      "summary"
+     ],
+     "quote": "At the time, the Wagner Group, which was storming the city, simply ignored the truce"
+    }
+   ]
+  },
+  {
+   "id": "ceasefire-2025-04-easter",
+   "type": "ceasefire",
+   "name": "Easter ceasefire 2025",
+   "start": "2025-04-19T18:00:00+03:00",
+   "end": "2025-04-21T00:00:00+03:00",
+   "declared_by": [
+    "RU"
+   ],
+   "agreement": "reciprocated",
+   "mediator": null,
+   "scope": "All hostilities",
+   "summary": "30-hour ceasefire announced by Putin the same day; Ukraine said it would mirror Russia's actions and offered to extend it to 30 days. Fighting went on at the front, but Ukraine had no air-raid alerts on 20 April. Rosstat data shows Russian deaths down by about a quarter that day.",
+   "notes": null,
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/51491",
+     "published_at": "2025-04-19T14:09:59+00:00",
+     "covers": [
+      "start",
+      "end",
+      "declared_by",
+      "scope"
+     ],
+     "quote": "российская сторона останавливает все боевые действия с 18.00 19 апреля до 00.00 21 апреля"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/13915",
+     "published_at": "2025-04-19T18:16:16+00:00",
+     "covers": [
+      "agreement"
+     ],
+     "quote": "Україна діятиме дзеркально – так, як буде з російського боку"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/13924",
+     "published_at": "2025-04-20T18:24:30+00:00",
+     "covers": [
+      "summary"
+     ],
+     "quote": "сьогодні не було повітряних тривог"
+    },
+    {
+     "via": "Mediazona",
+     "url": "https://en.zona.media/article/2026/12/13/ceasefires",
+     "published_at": "2026-12-13",
+     "covers": [
+      "summary"
+     ],
+     "quote": "Russian military fatalities dropped by about a quarter"
+    }
+   ]
+  },
+  {
+   "id": "ceasefire-2025-05-victory-day",
+   "type": "ceasefire",
+   "name": "Victory Day ceasefire 2025",
+   "start": "2025-05-08T00:00:00+03:00",
+   "end": "2025-05-11T00:00:00+03:00",
+   "declared_by": [
+    "RU"
+   ],
+   "agreement": "unilateral",
+   "mediator": null,
+   "scope": null,
+   "summary": "Three-day ceasefire declared by Putin for the 80th Victory Day. Ukraine called for at least 30 days instead. Rosstat data shows Russian deaths dipping only on 9 May, and only slightly.",
+   "notes": "Mediazona writes that Ukraine 'merely acquiesced'; Zelensky's posts beforehand reject a holiday-only truce, hence 'unilateral'.",
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/52567",
+     "published_at": "2025-05-11T09:34:42+00:00",
+     "covers": [
+      "start",
+      "end",
+      "declared_by"
+     ],
+     "quote": "с нуля часов 8 мая до нуля часов 11 мая строго соблюдали режим прекращения огня"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/14070",
+     "published_at": "2025-05-04T07:51:01+00:00",
+     "covers": [
+      "agreement"
+     ],
+     "quote": "Україна готова до тиші з будь-якого дня, але щонайменше на місяць"
+    },
+    {
+     "via": "Mediazona",
+     "url": "https://en.zona.media/article/2026/12/13/ceasefires",
+     "published_at": "2026-12-13",
+     "covers": [
+      "summary"
+     ],
+     "quote": "the death toll dipped only on May 9, and only by a few dozen"
+    }
+   ]
+  },
+  {
+   "id": "ceasefire-2026-04-easter",
+   "type": "ceasefire",
+   "name": "Easter ceasefire 2026",
+   "start": "2026-04-11T16:00:00+03:00",
+   "end": "2026-04-13T00:00:00+03:00",
+   "declared_by": [
+    "RU"
+   ],
+   "agreement": "reciprocated",
+   "mediator": null,
+   "scope": "Land, sea and air",
+   "summary": "32-hour ceasefire declared by Putin; Ukraine, which had proposed an Easter truce earlier, ordered its forces to observe it and respond in kind. Each side accused the other of violations. Rosstat data, still incomplete for 2026, shows Russian deaths down by roughly 20%.",
+   "notes": "scope is as Ukraine's General Staff ordered it.",
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/62598",
+     "published_at": "2026-04-12T07:26:32+00:00",
+     "covers": [
+      "start",
+      "declared_by"
+     ],
+     "quote": "с 16.00 11 апреля строго соблюдали режим прекращения огня"
+    },
+    {
+     "via": "Mediazona",
+     "url": "https://en.zona.media/article/2026/12/13/ceasefires",
+     "published_at": "2026-12-13",
+     "covers": [
+      "start",
+      "end",
+      "summary"
+     ],
+     "quote": "lasting from 4:00 p.m. on April 11 until the end of the day on April 12, 2026"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/18585",
+     "published_at": "2026-04-09T21:10:30+00:00",
+     "covers": [
+      "agreement"
+     ],
+     "quote": "Ми пропонували в цьому році припинення вогню на час Великодніх свят і будемо діяти відповідно"
+    },
+    {
+     "via": "GeneralStaffZSU (Telegram)",
+     "url": "https://t.me/GeneralStaffZSU/37172",
+     "published_at": "2026-04-11T11:38:02+00:00",
+     "covers": [
+      "agreement",
+      "scope"
+     ],
+     "quote": "забезпечити дотримання режиму припинення вогню на суходолі, на морі та у повітрі на час святкування Великодня"
+    }
+   ]
+  },
+  {
+   "id": "ceasefire-2026-05-victory-day",
+   "type": "ceasefire",
+   "name": "Victory Day ceasefire 2026",
+   "start": "2026-05-08T00:00:00+03:00",
+   "end": "2026-05-12T00:00:00+03:00",
+   "declared_by": [
+    "RU",
+    "US"
+   ],
+   "agreement": "agreed",
+   "mediator": "US",
+   "scope": null,
+   "summary": "Declared by Russia alone for 8–9 May, then agreed by both sides for 9–11 May through US mediation, along with a 1000-for-1000 prisoner exchange. Ground fighting continued, while Ukraine reported no massed Russian air attacks on 9–10 May and held back its own long-range strikes. Rosstat data, still incomplete for 2026, shows no change in Russian deaths.",
+   "notes": "Only 9–11 May was agreed; 8 May was Russia's unilateral start. Ukraine had declared its own ceasefire from 00:00 on 6 May, which Russia did not join; that one is not a record. Mediazona looks at 8 and 9 May only; the end is from the Russian MoD.",
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/63289",
+     "published_at": "2026-05-07T15:47:18+00:00",
+     "covers": [
+      "start",
+      "declared_by"
+     ],
+     "quote": "с нуля часов 8 мая до 10 мая, российская сторона объявляет перемирие"
+    },
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/63573",
+     "published_at": "2026-05-12T10:48:42+00:00",
+     "covers": [
+      "start",
+      "end"
+     ],
+     "quote": "с 00.00 8 мая до 24.00 11 мая строго соблюдали режим прекращения огня"
+    },
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/63353",
+     "published_at": "2026-05-08T20:02:53+00:00",
+     "covers": [
+      "agreement",
+      "mediator",
+      "declared_by"
+     ],
+     "quote": "подтверждаю приемлемость для российской стороны предложенной только что Президентом США Дональдом Трампом инициативы"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/18933",
+     "published_at": "2026-05-08T18:22:59+00:00",
+     "covers": [
+      "agreement",
+      "mediator"
+     ],
+     "quote": "Також має бути встановлений режим тиші 9, 10 та 11 травня"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/18877",
+     "published_at": "2026-05-04T18:43:46+00:00",
+     "covers": [
+      "notes"
+     ],
+     "quote": "оголошуємо про режим тиші, починаючи з 00:00 у ніч із 5 на 6 травня"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/18947",
+     "published_at": "2026-05-10T15:49:24+00:00",
+     "covers": [
+      "summary"
+     ],
+     "quote": "Вчора й сьогодні Україна утримувалась від далекобійних дій у відповідь на відсутність російських масованих атак"
+    },
+    {
+     "via": "Mediazona",
+     "url": "https://en.zona.media/article/2026/12/13/ceasefires",
+     "published_at": "2026-12-13",
+     "covers": [
+      "summary"
+     ],
+     "quote": "May 8 and May 9 are virtually indistinguishable from the surrounding days"
+    }
+   ]
+  },
+  {
+   "id": "ceasefire-2026-12-christmas",
+   "type": "ceasefire",
+   "name": "Christmas ceasefire 2026",
+   "start": "2026-12-24T00:01:00+03:00",
+   "end": "2026-12-26T00:01:00+03:00",
+   "declared_by": [
+    "US"
+   ],
+   "agreement": "agreed",
+   "mediator": "US",
+   "scope": "Front line, long-range strikes and the Black Sea; all weapon types",
+   "summary": "48-hour ceasefire proposed by Trump and agreed by both sides, the first of three planned over the holidays.",
+   "notes": "end is the agreed end, recorded while the ceasefire was running (2026-12-24): confirm it held, and add its effect to summary. In Kyiv time it runs 23:01 on 23 December to 23:01 on 25 December. The Black Sea is in Ukraine's announcement; the Russian MoD's names the line of contact and strikes across Ukraine.",
+   "sources": [
+    {
+     "via": "mod_russia (Telegram)",
+     "url": "https://t.me/mod_russia/70241",
+     "published_at": "2026-12-23T21:00:56+00:00",
+     "covers": [
+      "start",
+      "end",
+      "scope"
+     ],
+     "quote": "в период с нуля часов одной минуты (мск) 24 декабря до нуля часов одной минуты (мск) 26 декабря 2026 года"
+    },
+    {
+     "via": "GeneralStaffZSU (Telegram)",
+     "url": "https://t.me/GeneralStaffZSU/43265",
+     "published_at": "2026-12-23T19:16:58+00:00",
+     "covers": [
+      "start",
+      "end",
+      "scope",
+      "mediator"
+     ],
+     "quote": "на Різдво з 23:01 23 грудня до 23:01 25 грудня 2026 року"
+    },
+    {
+     "via": "V_Zelenskiy_official (Telegram)",
+     "url": "https://t.me/V_Zelenskiy_official/22196",
+     "published_at": "2026-12-11T20:30:01+00:00",
+     "covers": [
+      "agreement",
+      "declared_by"
+     ],
+     "quote": "Президент Америки запропонував припинення вогню, і Україна підтримує"
+    }
+   ]
+  }
+ ]
+}

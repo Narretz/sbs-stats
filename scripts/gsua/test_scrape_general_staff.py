@@ -11,6 +11,8 @@ import logging
 from datetime import datetime
 from types import SimpleNamespace
 
+import pytest
+
 import check_db
 import scrape_general_staff as gs
 
@@ -1731,6 +1733,22 @@ class TestDirections:
         assert polissia.attacks is None
         assert volyn.ongoing is None
         assert polissia.ongoing is None
+
+    @pytest.mark.parametrize("paragraph, expected", [
+        # "рази", and shelling with no attacks at all.
+        ("На Північно-Слобожанському напрямку ворог здійснив дві атаки та "
+         "44 рази обстріляв позиції наших військ.", 2),
+        ("На Північно-Слобожанському напрямку ворог 45 разів обстріляв "
+         "позиції наших військ, штурмових дій не було.", None),
+        # The same "N разів" with an assault verb is still the attack count.
+        ("На Північно-Слобожанському напрямку ворог 14 разів атакував та "
+         "159 разів обстріляв позиції наших військ.", 14),
+    ])
+    def test_times_shelled_is_not_an_attack_count(self, paragraph, expected):
+        text = _wrap_evening(paragraph)
+        dirs = gs.parse_directions(text, _msg(text), "2026-05-01")
+        d = next(d for d in dirs if d.direction == "N-Slobozhanshchyna")
+        assert d.attacks == expected
 
     def test_stopword_lowercase_pivnichnomu_filtered(self):
         # msg 15171: prose "БпЛА...на північному напрямку" refers to the

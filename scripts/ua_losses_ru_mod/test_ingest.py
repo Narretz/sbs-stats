@@ -247,6 +247,16 @@ def test_rusty_dagger_is_a_cruise_missile(caplog):
     assert "Rusty Dagger" not in caplog.text
 
 
+def test_long_range_guided_missiles_are_cruise_missiles(caplog):
+    # Appeared in the sheet 2026-12 (45 on 20/12): the MoD's wording for the
+    # Neptune, without the name.
+    header = HEADER[:]
+    header.insert(header.index("ATACMS") + 1, "Long-Range Guided Missiles")
+    cols = {c.label: c for c in ingest.map_columns(header) if c.section == "munitions"}
+    assert cols["Long-Range Guided Missiles"].subgroup == "cruise"
+    assert "Long-Range Guided" not in caplog.text
+
+
 def test_a_new_munition_is_stored_but_flagged(caplog):
     header = HEADER[:]
     header.insert(header.index("ATACMS") + 1, "Taurus")

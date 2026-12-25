@@ -48,6 +48,10 @@ thresholds in `src/data/weatherRules.json`, shared by `scripts/weather/assess.py
 and `src/utils/weatherRating.ts` — `src/data/weatherRatingCases.json` runs
 against both, so change the rule on one side and both suites say so.
 
+Not a view either, and not displayed yet: **war events**
+([`scripts/events/`](scripts/events/README.md) → `events.json`), a hand-curated
+list of noteworthy events (ceasefires so far) to annotate the charts with.
+
 ## Architecture
 
 - **Frontend** (`src/`): one `useDatabase*` hook per dataset

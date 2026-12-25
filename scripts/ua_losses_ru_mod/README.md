@@ -99,6 +99,8 @@ losses. `MUNITION_GROUPS` files each column under cruise / ballistic /
 mlrs_rockets / guided_bombs / air_launched, because the MoD's naming drifts
 (it stopped naming JDAM / Hammer around 06/2025 and says "guided aerial bomb"
 since), so a model's series starts and stops where its group's carries on.
+"Long-Range Guided Missiles" is cruise: it is the MoD's phrase for the Neptune,
+used without the name since 20/12/2026, so it may also cover other types.
 S-200 (fired at ground targets — neither cruise nor ballistic), "Patriot"
 (likely interceptors) and jet drones are stored in no group. A new munitions
 column not in the map is stored and flagged as a notice, so it gets classified.
