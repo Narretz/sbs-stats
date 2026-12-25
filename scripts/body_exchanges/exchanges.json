@@ -2045,7 +2045,7 @@
         {
           "via": "RBC",
           "url": "https://www.rbc.ru/politics/24/12/2026/6b2cd7f6a8ac19c11aa2d0da",
-          "published_at": "2026-12-24",
+          "published_at": "2026-12-24T11:30:00+03:00",
           "covers": [
             "ua_received",
             "ru_received"
