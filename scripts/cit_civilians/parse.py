@@ -679,7 +679,10 @@ _DELTA_PREFIX_RE = re.compile(r"\bна\s+\S+\s+(?:человек\w*\s+)?(?:во�
 # Clause boundaries inside a corrections paragraph. CIT uses all of these,
 # sometimes several in one post (see fixtures 12844, 12886, 11884).
 _AMEND_SPLIT = re.compile(r";|,\s*а\s+также\s+|,\s*и\s+о\s+|,\s*(?:ещё|еще)\s+")
-_AMEND_PARA_SPLIT = re.compile(r"\.\s*(?=Помимо\s+этого|Кроме\s+того)")
+# A retraction usually opens "Кроме того, из подсчёта …", but may open bare
+# ("… 16 декабря. Из подсчёта исключён один погибший …", post 14451); glued to
+# the amendment before it, its "исключ" would retract that one too.
+_AMEND_PARA_SPLIT = re.compile(r"\.\s*(?=Помимо\s+этого|Кроме\s+того|Из\s+подсч)")
 # How a corrections paragraph announces itself. "Кроме того" is the modern
 # form; the 2024 posts use "в результате предыдущих ударов/обстрелов" instead,
 # and reading those as one region's daily line attributes a whole paragraph of

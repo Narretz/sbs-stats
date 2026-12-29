@@ -75,6 +75,7 @@ ALL_SUMMARIES = [
     "2026-09-08-post12864.txt",
     "2026-09-09-post12886.txt",
     "2026-10-19-post13492-weekend.txt",
+    "2026-12-18-post14451.txt",
     "nowindow-post2112.txt",
 ]
 
@@ -401,3 +402,25 @@ def test_a_subcount_introduced_with_eshche_is_still_a_subcount() -> None:
     # A real "ещё" tally after a sub-count still splits off as its own count.
     assert _counts("погибли 23 человека, включая четырёх детей, ещё 63 мирных "
                    "жителя получили ранения") == (23, 63, False)
+
+
+def test_a_retraction_sentence_without_an_opener_is_its_own_clause() -> None:
+    """"… 16 декабря. Из подсчёта исключён один погибший …" (post 14451).
+
+    Every earlier retraction opened with "Кроме того" / "Помимо этого", which
+    is where the corrections paragraph is cut into sentences. This one opened
+    bare, stayed glued to the amendment before it, and its "исключ" turned
+    the whole clause into one retraction of −4 killed / −1 injured: the three
+    Sumy deaths and the Belgorod injury dropped out of the sum and the post
+    came out 7 / 76 against its own 10 / 77.
+    """
+    report = _parse("2026-12-18-post14451.txt")
+    amendments = [r for r in report.rows if r.kind == KIND_AMENDMENT]
+    assert sum(r.killed for r in amendments) == 3
+    assert sum(r.injured for r in amendments) == 1
+    retractions = [r for r in report.rows if r.reason == REASON_EXCLUDED]
+    assert len(retractions) == 1
+    assert (retractions[0].killed, retractions[0].injured) == (-1, 0)
+    assert retractions[0].region_key == "zaporizhzhia"
+    assert retractions[0].event_date == "2026-12-11"
+    assert report.reconciled is True
