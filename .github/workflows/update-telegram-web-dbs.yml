@@ -59,7 +59,8 @@ jobs:
       # preview (which can't reach far back) and overwrite the good object.
       - name: Download current GSUA DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$GSUA_DB_NAME" "scripts/gsua/output/$GSUA_DB_NAME"
 
@@ -121,13 +122,10 @@ jobs:
       - name: Fetch the app copy currently on R2
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@4 r2 object get \
-            "$R2_BUCKET/${GSUA_DB_NAME%.db}.app.db" \
-            --file "${{ runner.temp }}/r2.app.db" \
-            --remote
+        run: python3 scripts/r2_get_db.py "$R2_BUCKET/${GSUA_DB_NAME%.db}.app.db" "${{ runner.temp }}/r2.app.db"
 
       # By contents, not bytes (scripts/db_fingerprint.py).
       - name: Does the app copy differ from R2's?
@@ -141,26 +139,18 @@ jobs:
       - name: Upload GSUA DB to R2 (full)
         if: steps.scrape.outputs.changed == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@4 r2 object put \
-            "$R2_BUCKET/$GSUA_DB_NAME" \
-            --file "scripts/gsua/output/$GSUA_DB_NAME" \
-            --content-type application/vnd.sqlite3 \
-            --remote
+        run: python3 scripts/r2_put_db.py "$R2_BUCKET/$GSUA_DB_NAME" "scripts/gsua/output/$GSUA_DB_NAME"
 
       - name: Upload GSUA DB to R2 (app)
         if: steps.app.outputs.changed == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@4 r2 object put \
-            "$R2_BUCKET/${GSUA_DB_NAME%.db}.app.db" \
-            --file "scripts/gsua/output/${GSUA_DB_NAME%.db}.app.db" \
-            --content-type application/vnd.sqlite3 \
-            --remote
+        run: python3 scripts/r2_put_db.py "$R2_BUCKET/${GSUA_DB_NAME%.db}.app.db" "scripts/gsua/output/${GSUA_DB_NAME%.db}.app.db"
 
       # Always, so a scrape that dies still reports what it found on the way.
       - name: Annotate ingest diagnostics
@@ -200,7 +190,8 @@ jobs:
       # ~max-pages, and the upload would replace the history with that.
       - name: Download current RU MoD DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$RU_MOD_DB_NAME" "scripts/ru_mod/output/$RU_MOD_DB_NAME"
 
@@ -250,15 +241,12 @@ jobs:
 
       - name: Upload RU MoD DB to R2 (full + app)
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for variant in "$RU_MOD_DB_NAME" "${RU_MOD_DB_NAME%.db}.app.db"; do
-            npx --yes wrangler@4 r2 object put \
-              "$R2_BUCKET/$variant" \
-              --file "scripts/ru_mod/output/$variant" \
-              --content-type application/vnd.sqlite3 \
-              --remote
+            python3 scripts/r2_put_db.py "$R2_BUCKET/$variant" "scripts/ru_mod/output/$variant"
           done
 
       # Always, so a scrape that dies still reports what it found on the way.

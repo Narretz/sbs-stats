@@ -35,30 +35,32 @@ This prints a `https://pub-<hash>.r2.dev` URL. The DB will be at
 
 ## 4. Create the API token for GHA
 
-In the Cloudflare dashboard: **My Profile → API Tokens → Create
-Token → Custom token**.
+In the Cloudflare dashboard: **R2 object storage → Account Details → API
+Tokens → Manage → Create Account API token**.
 
-- Name: `sbs-stats GHA R2 upload`
-- Permissions:
-  - `Account → Workers R2 Storage → Edit` (required for the upload)
-  - `Account → Account Settings → Read` (recommended; lets wrangler
-    look up account metadata when needed)
-- Account resources: **Include → your specific account** (or
-  `All accounts` if you'd rather not tighten this)
-- Zone resources: leave default — R2 doesn't need zone scoping
-- Client IP filter: leave blank (GHA runners have rotating IPs)
-- TTL: optional, e.g. 1 year with a calendar reminder to rotate
+- Permissions: **Object Read & Write**
+- Specify bucket(s): **Apply to specific buckets only → `russia-ukraine-war`**
+- TTL: optional. Every ingest fails from the moment it expires, so set a
+  reminder to rotate.
 
-Copy the token value (it's shown only once).
+Copy the **Access Key ID** and the **Secret Access Key** (shown only once). The
+"Token value" on the same page is not used: it is for Cloudflare's REST API,
+which refuses a bucket-scoped token with `403 Authentication error` (code
+10000). That is also why the workflows use `scripts/r2_get_db.py` and
+`scripts/r2_put_db.py` rather than `wrangler r2 object`, which goes through
+that API and would need an account-wide Admin token.
 
 ## 5. Add the GHA secrets
 
 In the GitHub repo: **Settings → Secrets and variables → Actions →
 New repository secret**.
 
-- `CLOUDFLARE_API_TOKEN` — the token from step 4
+- `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` — from step 4
 - `CLOUDFLARE_ACCOUNT_ID` — found on the right sidebar of the CF
   dashboard home
+
+To rotate, create a new token the same way, replace the first two, and delete
+the old token.
 
 ## 6. Point the frontend at the new URL
 

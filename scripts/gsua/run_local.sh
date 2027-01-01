@@ -22,8 +22,8 @@
 # Prereqs:
 #   - Python deps installed:  pip install -r ../requirements.txt
 #   - Playwright browser (Nitter path):  python -m playwright install chromium
-#   - wrangler auth: either `wrangler login`, or export CLOUDFLARE_API_TOKEN
-#     and CLOUDFLARE_ACCOUNT_ID in your shell.
+#   - R2 credentials: export R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and
+#     CLOUDFLARE_ACCOUNT_ID in your shell (see cloudflare/R2_SETUP.md).
 #   - Telegram path: export TELEGRAM_API_ID and TELEGRAM_API_HASH (or .env).
 #
 # Config (override by exporting before running):
@@ -54,7 +54,6 @@ GSUA_LOOKBACK_DAYS="${GSUA_LOOKBACK_DAYS:-2}"
 export GSUA_DB_NAME  # scraper reads gs.DB_PATH from this
 
 DB_LOCAL="output/$GSUA_DB_NAME"
-WRANGLER="npx --yes wrangler@4"
 
 NO_UPLOAD=0
 NO_DOWNLOAD=0
@@ -83,7 +82,7 @@ if [ "$NO_DOWNLOAD" -eq 1 ]; then
   fi
 else
   echo "==> [1/4] Downloading $R2_BUCKET/$GSUA_DB_NAME from R2"
-  $WRANGLER r2 object get "$R2_BUCKET/$GSUA_DB_NAME" --file "$DB_LOCAL" --remote
+  python3 ../r2_get_db.py "$R2_BUCKET/$GSUA_DB_NAME" "$DB_LOCAL"
 fi
 
 if [ "$NO_SCRAPE" -eq 1 ]; then
@@ -123,10 +122,7 @@ if [ "$NO_UPLOAD" -eq 1 ]; then
   echo "==> [4/4] Skipping upload (--no-upload). DB left at $DB_LOCAL"
 else
   echo "==> [4/4] Uploading $DB_LOCAL → $R2_BUCKET/$GSUA_DB_NAME"
-  $WRANGLER r2 object put "$R2_BUCKET/$GSUA_DB_NAME" \
-    --file "$DB_LOCAL" \
-    --content-type application/vnd.sqlite3 \
-    --remote
+  python3 ../r2_put_db.py "$R2_BUCKET/$GSUA_DB_NAME" "$DB_LOCAL"
 fi
 
 echo "==> Done."

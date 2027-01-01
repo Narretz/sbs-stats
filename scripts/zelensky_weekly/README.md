@@ -35,7 +35,7 @@ slug doesn't serve a usable preview.) CI:
 `.github/workflows/update-zelensky-weekly-db.yml`, at 20:00 Kyiv time on
 Saturday, Sunday and Monday, uploading only when something changed. An empty
 R2 object is **not** rebuilt by CI. Seed it with a local `--backfill` and one
-manual `wrangler r2 object put`.
+manual `scripts/r2_put_db.py`.
 
 ## Reading the numbers
 

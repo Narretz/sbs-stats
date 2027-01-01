@@ -64,7 +64,8 @@ jobs:
       # rebuilt, not even with backfill_from.
       - name: Download current DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$WEATHER_DB_NAME" "data/$WEATHER_DB_NAME"
 
@@ -98,15 +99,12 @@ jobs:
       - name: Upload DBs to R2
         if: ${{ !cancelled() && steps.ingest.outputs.changed == 'true' }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for name in "$WEATHER_DB_NAME" "$WEATHER_APP_DB_NAME"; do
-            npx --yes wrangler@4 r2 object put \
-              "$R2_BUCKET/$name" \
-              --file "data/$name" \
-              --content-type application/vnd.sqlite3 \
-              --remote
+            python3 scripts/r2_put_db.py "$R2_BUCKET/$name" "data/$name"
           done
 
       # Always, so a run that dies still reports what it found on the way.

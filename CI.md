@@ -56,8 +56,9 @@ from the default branch. The Worker's ticks are every 15 minutes
 Deployed by `deploy-cron-worker.yml` on a push to main touching `cloudflare/`,
 or by hand; a PR only bundles it (`--dry-run`). It needs the
 `CLOUDFLARE_WORKERS_API_TOKEN` secret (Workers Scripts: Edit), kept apart from
-the R2-only `CLOUDFLARE_API_TOKEN`. The Worker's own `GH_TOKEN` is a Worker
-secret that survives deploys — set it with `wrangler secret put`.
+the R2-only `R2_ACCESS_KEY_ID` pair the ingests use. The Worker's own
+`GH_TOKEN` is a Worker secret that survives deploys — set it with
+`wrangler secret put`.
 
 ### SBS (`update-db.yml`)
 
@@ -65,7 +66,7 @@ The SBS grouping total — [README](scripts/sbs/README.md).
 One run at a time (`concurrency: sbs-db`): each run uploads the whole DB, so
 overlapping runs would drop each other's hours. `all_months` bypasses the
 10-day / 6-hour refresh thresholds. Hours a run never happened for (an expired
-Cloudflare token, say) come back with `backfill_from_foosint`, which inserts
+R2 token, say) come back with `backfill_from_foosint`, which inserts
 only the (date, hour) rows missing here from foosint/sbs-stats — same API, no
 flight counts.
 
@@ -106,14 +107,19 @@ it, and uploads it back — never rebuilt from what the source still shows.
   how. The one exception is GSUA's fetch of its current app copy, which is
   only compared with the fresh build: if that fetch fails, the job just
   uploads the fresh app copy. The
-  failure it prevents is quiet and permanent:
-  wrangler creates the `--file` before it fetches, so a job that carries on
-  past an error runs the ingest against an empty DB and uploads one run's
-  rows over the history. So never put `continue-on-error: true`, or a
+  failure it prevents is quiet and permanent: a job that carries on past an
+  error runs the ingest against an empty DB and uploads one run's rows over
+  the history. So never put `continue-on-error: true`, or a
   `|| echo`, on a download, not even to cover "the first run".
   A brand-new dataset's first run passes `--allow-missing`, and drops it
   once the object exists. An established dataset whose object has gone
   needs restoring from a copy, not a fresh start.
+
+- **Uploads go through `scripts/r2_put_db.py`**, which retries too and refuses
+  a file that isn't a SQLite database. Both scripts use R2's S3-compatible API
+  (`scripts/r2.py`), not wrangler: wrangler's `r2 object` commands need an
+  account-wide Admin token, while this one is limited to the bucket. The token
+  and the secrets: [cloudflare/R2_SETUP.md](cloudflare/R2_SETUP.md).
 
 - **Only when changed**, where the ingest can tell: the ones marked
   `changed=true` above write it to `$GITHUB_OUTPUT` and the upload is gated on

@@ -67,7 +67,8 @@ jobs:
       # would overwrite the good object with a partial or empty DB.
       - name: Download current GSUA DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$GSUA_DB_NAME" "scripts/gsua/output/$GSUA_DB_NAME"
 
@@ -115,15 +116,12 @@ jobs:
       - name: Upload GSUA DB to R2 (full + app)
         if: ${{ !inputs.dry_run }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for variant in "$GSUA_DB_NAME" "${GSUA_DB_NAME%.db}.app.db"; do
-            npx --yes wrangler@4 r2 object put \
-              "$R2_BUCKET/$variant" \
-              --file "scripts/gsua/output/$variant" \
-              --content-type application/vnd.sqlite3 \
-              --remote
+            python3 scripts/r2_put_db.py "$R2_BUCKET/$variant" "scripts/gsua/output/$variant"
           done
 
       # Always, so a run that dies still reports what it found on the way.

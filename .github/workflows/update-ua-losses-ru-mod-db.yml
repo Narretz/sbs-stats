@@ -39,7 +39,8 @@ jobs:
       # r2_get_db.py retries and otherwise fails the job.
       - name: Download current DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$DB_NAME" "scripts/ua_losses_ru_mod/output/$DB_NAME"
 
@@ -55,14 +56,10 @@ jobs:
       - name: Upload DB to R2
         if: steps.ingest.outputs.changed == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx --yes wrangler@4 r2 object put \
-            "$R2_BUCKET/$DB_NAME" \
-            --file "scripts/ua_losses_ru_mod/output/$DB_NAME" \
-            --content-type application/vnd.sqlite3 \
-            --remote
+        run: python3 scripts/r2_put_db.py "$R2_BUCKET/$DB_NAME" "scripts/ua_losses_ru_mod/output/$DB_NAME"
 
       - name: Annotate ingest diagnostics
         if: always()

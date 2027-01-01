@@ -64,7 +64,8 @@ jobs:
       # overwrite the good object with a partial or empty DB.
       - name: Download current RU MoD DB from R2
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/r2_get_db.py "$R2_BUCKET/$RU_MOD_DB_NAME" "scripts/ru_mod/output/$RU_MOD_DB_NAME"
 
@@ -111,15 +112,12 @@ jobs:
       - name: Upload RU MoD DB to R2 (full + app)
         if: ${{ !inputs.dry_run }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           for variant in "$RU_MOD_DB_NAME" "${RU_MOD_DB_NAME%.db}.app.db"; do
-            npx --yes wrangler@4 r2 object put \
-              "$R2_BUCKET/$variant" \
-              --file "scripts/ru_mod/output/$variant" \
-              --content-type application/vnd.sqlite3 \
-              --remote
+            python3 scripts/r2_put_db.py "$R2_BUCKET/$variant" "scripts/ru_mod/output/$variant"
           done
 
       # Always, so a run that dies still reports what it found on the way.

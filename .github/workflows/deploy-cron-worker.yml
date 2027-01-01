@@ -9,7 +9,7 @@ name: Deploy cron worker
 # worker.ts is caught before it reaches main and silently stops the ingest.
 #
 # Requires repo secret CLOUDFLARE_WORKERS_API_TOKEN, deliberately separate
-# from the R2-only CLOUDFLARE_API_TOKEN the ingests use: a Cloudflare custom
+# from the R2-only R2_ACCESS_KEY_ID pair the ingests use: a Cloudflare custom
 # token with `Account → Workers Scripts → Edit` on this account. Plus the
 # existing CLOUDFLARE_ACCOUNT_ID.
 #
