@@ -634,6 +634,24 @@ class TestCombatEngagements:
         )
         assert s.combat_engagements == 71
 
+    def test_evening_protyvnyk_instead_of_agresor(self):
+        # msgs 43273, 43280 (22:00, 24-25 Dec 2026, under the declared
+        # ceasefire): the total's subject is "противник". Per-direction lines
+        # use the same subject but end "позиції наших підрозділів", which must
+        # not be taken for the total.
+        s = self._parse(
+            "Попри оголошений режим припинення вогню, противник продовжує "
+            "наступальні дії та удари по позиціях наших військ і населених пунктах.\n\n"
+            "Загалом від початку цієї доби противник 38 разів атакував позиції "
+            "Сил оборони України.\n\n"
+            "Окупанти застосували для ураження 2949 дронів-камікадзе та здійснили "
+            "144 обстріли населених пунктів і позицій наших військ.\n\n"
+            "На Південно-Слобожанському напрямку противник п’ять разів атакував "
+            "позиції наших підрозділів у районах населених пунктів Стариця та Охрімівка.",
+            hour="22:00",
+        )
+        assert s.combat_engagements == 38
+
     def test_midday_does_not_overmatch_per_direction(self):
         # Regression: when the daily aggregate uses "кількість X становить N",
         # a per-direction "ворог N разів атакував позиції наших захисників"

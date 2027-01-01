@@ -716,14 +716,16 @@ def _parse_combat_engagements(
             r"(?:зафіксовано|відбулося|відбулось)\s+([\w'ʼ’]+)\s+"
             r"(?:боєзіткнен|бойов(?:их|і|е)\s+зіткнен)",
         )
-        # 2. Midday aggregate: "(агресор|ворог) N раз(ів) атакував [у бік]
-        #    позиц… Сил оборони". The "Сил оборони" suffix is what
-        #    disambiguates the aggregate from per-direction lines like
+        # 2. Midday aggregate: "(агресор|ворог|противник) N раз(ів)
+        #    атакував [у бік] позиц… Сил оборони". The "Сил оборони" suffix is
+        #    what disambiguates the aggregate from per-direction lines like
         #    "ворог 14 разів атакував позиції наших захисників у районах …".
         #    `позиц\w+` covers all case forms (позиції/позицій), including
-        #    the genitive plural "позицій" with terminal ї.
+        #    the genitive plural "позицій" with terminal ї. "противник" is the
+        #    22:00 report's subject under the Dec-2026 ceasefire (msgs 43273,
+        #    43280: "противник 99 разів атакував позиції Сил оборони України").
         or _extract_int(
-            r"(?:агресор|ворог)\s+(\d[\d\s]*\d|\d)\s+раз(?:ів|и)?\s+"
+            r"(?:агресор|ворог|противник)\s+(\d[\d\s]*\d|\d)\s+раз(?:ів|и)?\s+"
             r"атакува\w*\s+(?:у\s+бік\s+)?позиц\w+\s+Сил\s+оборони",
             text,
         )
