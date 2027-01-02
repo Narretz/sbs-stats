@@ -257,6 +257,17 @@ def test_long_range_guided_missiles_are_cruise_missiles(caplog):
     assert "Long-Range Guided" not in caplog.text
 
 
+def test_operational_tactical_missiles_are_ballistic(caplog):
+    # Appeared in the sheet 2027-01 (2 on 27/12 and 30/12, moved there from
+    # "Long-Range Operational-Tactical Missile"): the MoD's "оперативно-
+    # тактические ракеты", its wording for ATACMS and Grom.
+    header = HEADER[:]
+    header.insert(header.index("ATACMS") + 1, "Operational-Tactical Missiles")
+    cols = {c.label: c for c in ingest.map_columns(header) if c.section == "munitions"}
+    assert cols["Operational-Tactical Missiles"].subgroup == "ballistic"
+    assert "Operational-Tactical" not in caplog.text
+
+
 def test_a_new_munition_is_stored_but_flagged(caplog):
     header = HEADER[:]
     header.insert(header.index("ATACMS") + 1, "Taurus")

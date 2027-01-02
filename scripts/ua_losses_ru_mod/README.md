@@ -101,6 +101,8 @@ mlrs_rockets / guided_bombs / air_launched, because the MoD's naming drifts
 since), so a model's series starts and stops where its group's carries on.
 "Long-Range Guided Missiles" is cruise: it is the MoD's phrase for the Neptune,
 used without the name since 20/12/2026, so it may also cover other types.
+"Operational-Tactical Missiles" (since 27/12/2026) is ballistic: the MoD's
+"оперативно-тактические ракеты", its wording for ATACMS and Grom.
 S-200 (fired at ground targets — neither cruise nor ballistic), "Patriot"
 (likely interceptors) and jet drones are stored in no group. A new munitions
 column not in the map is stored and flagged as a notice, so it gets classified.
