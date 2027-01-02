@@ -154,6 +154,9 @@ MUNITION_GROUPS: dict[str, str | None] = {
     "tochka-u": "ballistic",
     "hrim-2 grom-2": "ballistic",
     "long-range operational-tactical missile": "ballistic",
+    # The MoD's "оперативно-тактические ракеты" (ATACMS, Grom, above). The sheet
+    # moved 27/12 and 30/12 2026 here from the long-range column.
+    "operational-tactical missiles": "ballistic",
     "unknown rocket (probably grad)": "mlrs_rockets",
     "grad": "mlrs_rockets",
     "vampire": "mlrs_rockets",
